@@ -91,6 +91,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -327,6 +328,7 @@ fun InsightsScreen(
                             ) {
                                 Text(
                                     text = "By category",
+                                    modifier = Modifier.semantics { heading() },
                                     fontFamily = SpaceGroteskFontFamily,
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Medium,
@@ -435,6 +437,7 @@ fun InsightsScreen(
                         ) {
                             Text(
                                 text = if (isMonthlySelected) "Monthly spending" else "Daily spending",
+                                modifier = Modifier.semantics { heading() },
                                 fontFamily = SpaceGroteskFontFamily,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Medium,
@@ -588,6 +591,7 @@ private fun WeekHeatmap(weekStart: LocalDate, transactions: List<Transaction>, h
             ) {
                 Text(
                     text = "When you spend",
+                    modifier = Modifier.semantics { heading() },
                     fontFamily = SpaceGroteskFontFamily,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Medium,

@@ -47,6 +47,8 @@ import com.example.spendly.ui.components.ScreenHeader
 import com.example.spendly.ui.components.SpendlyCard
 import com.example.spendly.ui.theme.SpendlyTheme
 import kotlin.math.roundToInt
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 
 /**
  * Settings shared by every Spendly widget. Opens from the app's Settings, and from the
@@ -177,8 +179,11 @@ private fun WidgetSettingsScreen(prefs: SpendlyPreferences, onBack: () -> Unit, 
 
                 HorizontalDivider(color = colors.divider)
 
+                // The whole row is the control, so TalkBack reads its name
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(value = hideAmounts, role = Role.Switch) { hideAmounts = it; prefs.widgetHideAmounts = it },
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -192,14 +197,14 @@ private fun WidgetSettingsScreen(prefs: SpendlyPreferences, onBack: () -> Unit, 
                     }
                     Switch(
                         checked = hideAmounts,
-                        onCheckedChange = { hideAmounts = it; prefs.widgetHideAmounts = it },
+                        onCheckedChange = null,
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = colors.onPrimary,
                             checkedTrackColor = colors.primary,
                             checkedBorderColor = Color.Transparent,
                             uncheckedThumbColor = Color.White,
                             uncheckedTrackColor = colors.containerHigh,
-                            uncheckedBorderColor = Color.Transparent
+                            uncheckedBorderColor = if (colors.isDark) Color.Transparent else colors.textMuted
                         )
                     )
                 }

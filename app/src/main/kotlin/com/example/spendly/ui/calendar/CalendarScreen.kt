@@ -250,7 +250,6 @@ fun CalendarScreen(
                                                         .width(40.dp)
                                                         .height(44.dp)
                                                         .clip(RoundedCornerShape(14.dp))
-                                                        .clickable { selectedDate = date }
                                                         .semantics {
                                                             val spent = dayTotals[dayNumber] ?: 0.0
                                                             contentDescription = listOfNotNull(
@@ -260,6 +259,7 @@ fun CalendarScreen(
                                                             ).joinToString(", ")
                                                             selected = isSelected
                                                         }
+                                                        .clickable { selectedDate = date }
                                                         .then(if (level > 0) Modifier.background(ramp[level]) else Modifier)
                                                         .then(
                                                             if (isSelected) Modifier.border(1.5.dp, tile.textPrimary, RoundedCornerShape(14.dp))

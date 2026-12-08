@@ -105,6 +105,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.heading
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -186,6 +187,7 @@ fun HomeScreen(
                             ) { month ->
                                 Text(
                                     text = month.format(DateTimeFormatter.ofPattern("MMMM yyyy")),
+                                    modifier = Modifier.semantics { heading() },
                                     fontFamily = SpaceGroteskFontFamily,
                                     fontSize = 24.sp,
                                     fontWeight = FontWeight.Bold,
@@ -424,6 +426,7 @@ fun HomeScreen(
                         ) {
                             Text(
                                 text = "By category",
+                                modifier = Modifier.semantics { heading() },
                                 fontFamily = SpaceGroteskFontFamily,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Medium,
@@ -508,6 +511,7 @@ fun HomeScreen(
                         ) {
                             Text(
                                 text = "Recent expenses",
+                                modifier = Modifier.semantics { heading() },
                                 fontFamily = SpaceGroteskFontFamily,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Medium,

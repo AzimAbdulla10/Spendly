@@ -91,6 +91,10 @@ import com.example.spendly.ui.theme.textHue
 import android.content.Intent
 import androidx.compose.material.icons.filled.Home
 import com.example.spendly.widget.WidgetSettingsActivity
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 
 val currencyChipList = listOf(
     "INR" to "₹ INR",
@@ -191,7 +195,7 @@ fun SettingsScreen(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
                         color = colors.textSecondary,
-                        modifier = Modifier.padding(horizontal = 4.dp)
+                        modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() }
                     )
 
                     SpendlyCard(shape = RoundedCornerShape(24.dp)) {
@@ -430,6 +434,7 @@ fun SettingsScreen(
                     ) {
                         Text(
                             text = "SMS tracking",
+                            modifier = Modifier.semantics { heading() },
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
                             color = colors.textSecondary
@@ -455,9 +460,11 @@ fun SettingsScreen(
 
                     SpendlyCard(shape = RoundedCornerShape(24.dp)) {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            // Master Ingestion Switch
+                            // Master Ingestion Switch: the whole row is the control, so TalkBack reads its name
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .toggleable(value = smsAutoSave, role = Role.Switch, onValueChange = onSmsAutoSaveChanged),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -496,14 +503,15 @@ fun SettingsScreen(
                                 }
                                 Switch(
                                     checked = smsAutoSave,
-                                    onCheckedChange = onSmsAutoSaveChanged,
+                                    onCheckedChange = null,
                                     colors = SwitchDefaults.colors(
                                         checkedThumbColor = colors.onPrimary,
                                         checkedTrackColor = colors.primary,
                                         checkedBorderColor = Color.Transparent,
                                         uncheckedThumbColor = Color.White,
                                         uncheckedTrackColor = colors.containerHigh,
-                                        uncheckedBorderColor = Color.Transparent
+                                        // A white thumb on a pale track needs an edge in Light to show it's off
+                                        uncheckedBorderColor = if (colors.isDark) Color.Transparent else colors.textMuted
                                     )
                                 )
                             }
@@ -708,7 +716,7 @@ fun SettingsScreen(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
                         color = colors.textSecondary,
-                        modifier = Modifier.padding(horizontal = 4.dp)
+                        modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() }
                     )
 
                     SpendlyCard(shape = RoundedCornerShape(24.dp)) {

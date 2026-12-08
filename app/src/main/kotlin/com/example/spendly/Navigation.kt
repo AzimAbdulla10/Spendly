@@ -83,6 +83,11 @@ import com.example.spendly.widget.WidgetTarget
 import com.example.spendly.ui.components.LocalShownMemory
 import com.example.spendly.ui.components.LocalToday
 import com.example.spendly.ui.components.ShownMemory
+import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
 
 // Screen motion. Screens are transparent over one wallpaper, so every transition fades
 // as it moves, which keeps two screens from visibly overlapping.
@@ -209,9 +214,11 @@ fun MainNavigation(
 
     // The expense just deleted, offered back for a few seconds; kept through a rotation
     var deleted by rememberSaveable { mutableStateOf<Long?>(null) }
+    // 5 seconds, or longer when the phone's accessibility settings ask for more time to act
+    val accessibility = LocalAccessibilityManager.current
     LaunchedEffect(deleted) {
         if (deleted != null) {
-            delay(5_000)
+            delay(accessibility?.calculateRecommendedTimeoutMillis(5_000, containsText = true, containsControls = true) ?: 5_000)
             deleted = null
         }
     }
@@ -448,7 +455,13 @@ fun MainNavigation(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text("Expense deleted", fontSize = 14.sp, color = colors.textPrimary)
+                    // Announced as it appears, so TalkBack users know Undo is there
+                    Text(
+                        "Expense deleted",
+                        fontSize = 14.sp,
+                        color = colors.textPrimary,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                    )
                     Text(
                         text = "Undo",
                         fontSize = 14.sp,
@@ -456,7 +469,7 @@ fun MainNavigation(
                         color = colors.onPrimary,
                         modifier = Modifier
                             .clip(CircleShape)
-                            .clickable {
+                            .clickable(role = Role.Button) {
                                 deleted?.let { vm.restoreTransaction(it) }
                                 deleted = null
                             }
