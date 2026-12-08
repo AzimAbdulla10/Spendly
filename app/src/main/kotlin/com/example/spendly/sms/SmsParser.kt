@@ -28,10 +28,14 @@ data class ParsedSms(
         smsKey: String? = null,
         defaultCurrency: String = currency,
         learnedCategory: Category? = null,
-        rate: Double? = null
+        rate: Double? = null,
+        sender: String? = null,
+        // A sender the user hasn't confirmed an expense from yet could be anyone using a bank's
+        // name, so its first message is left for review
+        trustedSender: Boolean = true
     ): Transaction {
         val foreign = currency != defaultCurrency
-        val status = if (isHighConfidence && autoSave && (!foreign || rate != null)) {
+        val status = if (isHighConfidence && autoSave && trustedSender && (!foreign || rate != null)) {
             TransactionStatus.CONFIRMED
         } else {
             TransactionStatus.NEEDS_REVIEW
@@ -47,6 +51,7 @@ data class ParsedSms(
             source = TransactionSource.SMS,
             status = status,
             smsKey = smsKey,
+            sender = sender,
             rate = rate.takeIf { foreign },
             rateCurrency = defaultCurrency.takeIf { foreign && rate != null },
             rateSource = if (foreign && rate != null) "ESTIMATED" else "NONE"
@@ -237,11 +242,28 @@ object SmsParser {
      */
     fun isBankSender(address: String?): Boolean {
         val sender = address?.trim().orEmpty()
-        if (sender.isEmpty()) return true
+        if (sender.isEmpty()) return false
         return !Regex("\\+?[0-9]{8,}").matches(sender.replace(" ", "").replace("-", ""))
     }
 
+    /** The bank's own ID, whichever operator carried it: "AD-HDFCBK-S" and "VM-HDFCBK" are both HDFCBK. */
+    fun senderId(address: String): String =
+        address.trim().uppercase().replace(Regex("^[A-Z]{2}-"), "").replace(Regex("-[A-Z]$"), "")
+
     /** Stays the same for one message however it's read: as it arrives, or later from the inbox. */
     fun smsKey(sentMillis: Long, body: String): String = "$sentMillis:${body.trim().hashCode()}"
+
+    /**
+     * Whether two keys are one message read with two different times: some phones keep no sent
+     * time in the inbox, so a scan falls back to when it arrived, which can be hours later if the
+     * phone was off. Same text within a day counts as the same SMS.
+     */
+    fun isSameMessage(a: String, b: String): Boolean {
+        val timeA = a.substringBefore(':').toLongOrNull() ?: return false
+        val timeB = b.substringBefore(':').toLongOrNull() ?: return false
+        return a.substringAfter(':') == b.substringAfter(':') && kotlin.math.abs(timeA - timeB) <= SameMessageWindow
+    }
+
+    private const val SameMessageWindow = 24 * 60 * 60 * 1000L
 
 }

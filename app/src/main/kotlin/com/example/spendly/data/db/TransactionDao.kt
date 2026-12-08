@@ -16,6 +16,13 @@ interface TransactionDao {
     @Query("SELECT COUNT(*) FROM transactions WHERE smsKey = :smsKey OR (smsKey IS NULL AND source = 'SMS' AND merchant = :merchant AND amount = :amount AND date = :date)")
     suspend fun countSmsAlreadyRecorded(smsKey: String, merchant: String, amount: Double, date: LocalDate): Int
 
+    // SMS expenses whose key has this text, for a scan that had to use the time it arrived
+    @Query("SELECT smsKey FROM transactions WHERE smsKey LIKE '%:' || :bodyHash")
+    suspend fun smsKeysWithBody(bodyHash: String): List<String>
+
+    @Query("SELECT DISTINCT sender FROM transactions WHERE status = 'NEEDS_REVIEW' AND sender IS NOT NULL")
+    suspend fun sendersToReview(): List<String>
+
     @Query("SELECT * FROM transactions WHERE id = :id LIMIT 1")
     suspend fun getById(id: Long): Transaction?
 
@@ -43,7 +50,12 @@ interface TransactionDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTransaction(transaction: Transaction): Long
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    // An SMS already here (same smsKey) is left alone; returns -1 then
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertSms(transaction: Transaction): Long
+
+    // Ids are new, so the only conflict is an SMS already here, which is kept as it is
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(transactions: List<Transaction>)
 
     @Update

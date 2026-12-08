@@ -210,6 +210,7 @@ class SpendlyViewModel(
     /** Saving an expense confirms it, and teaches Spendly that payee's category for next time. */
     fun updateTransaction(transaction: Transaction, manualRate: Double? = null) {
         preferences.learnCategory(transaction.merchant, transaction.category)
+        transaction.sender?.let { preferences.trustSenders(listOf(it)) }
         viewModelScope.launch {
             repository.updateTransaction(withRate(transaction, manualRate, repository.getStored(transaction.id)))
             syncRates()
@@ -253,7 +254,11 @@ class SpendlyViewModel(
     }
 
     fun confirmTransaction(id: Long) {
-        viewModelScope.launch { repository.confirm(id) }
+        viewModelScope.launch {
+            // Confirming an SMS expense trusts its bank, so its next SMS need no review
+            repository.getStored(id)?.sender?.let { preferences.trustSenders(listOf(it)) }
+            repository.confirm(id)
+        }
     }
 
     /** The money for an owed expense has come back. */
@@ -262,7 +267,10 @@ class SpendlyViewModel(
     }
 
     fun confirmAllReviews() {
-        viewModelScope.launch { repository.confirmAll() }
+        viewModelScope.launch {
+            preferences.trustSenders(repository.sendersToReview())
+            repository.confirmAll()
+        }
     }
 
     fun setSelectedMonth(month: YearMonth) {

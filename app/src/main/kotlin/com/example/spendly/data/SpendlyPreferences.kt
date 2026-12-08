@@ -40,6 +40,14 @@ class SpendlyPreferences(context: Context) {
         prefs.edit().putString(KEY_MERCHANT_CATEGORY + name, category.name).apply()
     }
 
+    /** A bank sender the user has confirmed an expense from, so its SMS are saved without review. */
+    fun isTrustedSender(sender: String): Boolean = prefs.getBoolean(KEY_TRUSTED_SENDER + sender, false)
+
+    fun trustSenders(senders: Collection<String>) {
+        if (senders.isEmpty()) return
+        prefs.edit().apply { senders.forEach { putBoolean(KEY_TRUSTED_SENDER + it, true) } }.apply()
+    }
+
     // Home screen widgets, shared by every Spendly widget
     var widgetLightBackground: Boolean
         get() = prefs.getBoolean(KEY_WIDGET_LIGHT, false)
@@ -73,6 +81,7 @@ class SpendlyPreferences(context: Context) {
         private const val KEY_THEME_MODE = "key_theme_mode"
         private const val KEY_MONTHLY_BUDGET = "key_monthly_budget"
         private const val KEY_MERCHANT_CATEGORY = "merchant_category_"
+        private const val KEY_TRUSTED_SENDER = "trusted_sender_"
         private const val KEY_WIDGET_LIGHT = "key_widget_light"
         private const val KEY_WIDGET_TRANSPARENCY = "key_widget_transparency"
         private const val KEY_WIDGET_HIDE_AMOUNTS = "key_widget_hide_amounts"

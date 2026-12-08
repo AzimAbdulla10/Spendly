@@ -2,6 +2,7 @@ package com.example.spendly.data
 
 import com.example.spendly.data.db.TransactionDao
 import com.example.spendly.data.model.Transaction
+import com.example.spendly.sms.SmsParser
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -16,8 +17,14 @@ class TransactionRepository(private val dao: TransactionDao, private val rates: 
     suspend fun getAllStored(): List<Transaction> = dao.getAllOnce()
     suspend fun getStored(id: Long): Transaction? = dao.getById(id)
 
-    suspend fun isSmsRecorded(smsKey: String, merchant: String, amount: Double, date: LocalDate): Boolean =
-        dao.countSmsAlreadyRecorded(smsKey, merchant, amount, date) > 0
+    /** [sentTimeKnown] false: [smsKey] uses the time it arrived, so a key a little off still matches. */
+    suspend fun isSmsRecorded(smsKey: String, merchant: String, amount: Double, date: LocalDate, sentTimeKnown: Boolean = true): Boolean =
+        dao.countSmsAlreadyRecorded(smsKey, merchant, amount, date) > 0 ||
+            (!sentTimeKnown && dao.smsKeysWithBody(smsKey.substringAfter(':')).any { SmsParser.isSameMessage(smsKey, it) })
+
+    /** Saves an SMS expense; null when that SMS is already here. */
+    suspend fun addSms(transaction: Transaction): Long? = dao.insertSms(transaction).takeIf { it != -1L }
+    suspend fun sendersToReview(): List<String> = dao.sendersToReview()
     suspend fun confirm(id: Long) = dao.confirm(id)
     suspend fun confirmAll() = dao.confirmAll()
     suspend fun markPaid(id: Long) = dao.markPaid(id)

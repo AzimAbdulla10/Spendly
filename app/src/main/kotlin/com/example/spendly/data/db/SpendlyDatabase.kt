@@ -9,7 +9,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.spendly.data.model.Transaction
 
-@Database(entities = [Transaction::class], version = 7, exportSchema = false)
+@Database(entities = [Transaction::class], version = 8, exportSchema = true)
 @TypeConverters(Converters::class)
 abstract class SpendlyDatabase : RoomDatabase() {
     abstract fun transactionDao(): TransactionDao
@@ -60,12 +60,22 @@ abstract class SpendlyDatabase : RoomDatabase() {
             }
         }
 
+        // v8 keeps the bank's sender ID and makes smsKey unique, so one SMS can't be saved twice.
+        // Copies already saved twice are removed first, keeping the earliest
+        internal val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE transactions ADD COLUMN sender TEXT")
+                db.execSQL("DELETE FROM transactions WHERE smsKey IS NOT NULL AND id NOT IN (SELECT MIN(id) FROM transactions WHERE smsKey IS NOT NULL GROUP BY smsKey)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_transactions_smsKey` ON `transactions` (`smsKey`)")
+            }
+        }
+
         @Volatile private var INSTANCE: SpendlyDatabase? = null
 
         fun getDatabase(context: Context): SpendlyDatabase {
             return INSTANCE ?: synchronized(this) {
                 Room.databaseBuilder(context, SpendlyDatabase::class.java, "spendly_database")
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                     .build()
                     .also { INSTANCE = it }
             }

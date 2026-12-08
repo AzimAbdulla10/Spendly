@@ -14,7 +14,11 @@ android {
     targetSdk = 35
     versionCode = 1
     versionName = "1.0"
+    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
+
+  // The exported Room schemas, read by the migration tests
+  sourceSets.getByName("androidTest").assets.directories.add("$projectDir/schemas")
 
   buildTypes {
     release {
@@ -49,6 +53,11 @@ kotlin {
   jvmToolchain(17)
 }
 
+// Room writes each database version's schema here, so migrations can be tested against them
+ksp {
+  arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
   val composeBom = platform(libs.androidx.compose.bom)
   implementation(composeBom)
@@ -70,6 +79,12 @@ dependencies {
 
   // Local tests
   testImplementation(libs.junit)
+
+  // Device tests (Room migrations)
+  androidTestImplementation(libs.junit)
+  androidTestImplementation(libs.androidx.test.runner)
+  androidTestImplementation(libs.androidx.test.junit)
+  androidTestImplementation(libs.androidx.room.testing)
 
   // Navigation
   implementation(libs.androidx.navigation3.ui)

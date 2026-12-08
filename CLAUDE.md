@@ -48,6 +48,10 @@
 # Run specific test class
 ./gradlew testDebugUnitTest --tests "com.example.spendly.sms.SmsParserTest"
 ./gradlew testDebugUnitTest --tests "com.example.spendly.data.SampleDataTest"
+
+# Room migration tests, on a running emulator or device. Schemas are exported to app/schemas
+# (from v7; earlier versions were never exported); commit the new JSON with every version bump
+./gradlew connectedDebugAndroidTest
 ```
 
 ### Deploying & Testing on Android Device / Emulator
@@ -88,7 +92,7 @@ app/src/main/kotlin/com/example/spendly/
 │   ├── CsvBackup.kt                # CSV export and import (Settings > Data); ids are not written, and an import skips expenses already here
 │   └── SampleData.kt               # Seed data for previews and initial state
 ├── sms/
-│   ├── SmsParser.kt                # Regex-based parser for bank SMS; records only debits that name an account (a/c, acct, account), so card, wallet and FASTag alerts are skipped. Also `inferCategory` (whole-word keywords, the payee first), `isBankSender` (ordinary phone numbers are ignored) and `smsKey` (sent time + text, stored on the expense so one SMS is never recorded twice)
+│   ├── SmsParser.kt                # Regex-based parser for bank SMS; records only debits that name an account (a/c, acct, account), so card, wallet and FASTag alerts are skipped. Also `inferCategory` (whole-word keywords, the payee first), `isBankSender` (ordinary phone numbers and a missing sender are ignored), `senderId` ("AD-HDFCBK-S" is HDFCBK) and `smsKey` (sent time + text, unique in the table since DB v8, so one SMS is never recorded twice). The first SMS from a sender goes to review; confirming or editing an SMS expense trusts its sender (`SpendlyPreferences.isTrustedSender`), and later ones from it are saved confirmed
 │   ├── SmsReader.kt                # "Scan past SMS": reads the last 90 days of the inbox
 │   └── SmsReceiver.kt              # BroadcastReceiver for incoming SMS debits; does nothing when "Read bank SMS" is off, and never logs a message
 ├── ui/

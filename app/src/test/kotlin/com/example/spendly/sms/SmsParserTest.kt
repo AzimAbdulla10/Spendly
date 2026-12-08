@@ -199,9 +199,45 @@ class SmsParserTest {
         assertTrue(SmsParser.isBankSender("VM-FEDBNK"))
         assertTrue(SmsParser.isBankSender("AD-HDFCBK-S"))
         assertTrue(SmsParser.isBankSender("56161"))
-        assertTrue(SmsParser.isBankSender(null))
+        assertTrue(SmsParser.isBankSender("EmiratesNBD"))
         assertFalse(SmsParser.isBankSender("+919876543210"))
         assertFalse(SmsParser.isBankSender("98765 43210"))
+    }
+
+    @Test
+    fun isBankSender_rejectsAMessageWithNoSender() {
+        assertFalse(SmsParser.isBankSender(null))
+        assertFalse(SmsParser.isBankSender(""))
+        assertFalse(SmsParser.isBankSender("  "))
+    }
+
+    @Test
+    fun senderId_isTheSameWhicheverOperatorCarriedIt() {
+        assertEquals("HDFCBK", SmsParser.senderId("AD-HDFCBK-S"))
+        assertEquals("HDFCBK", SmsParser.senderId("VM-HDFCBK"))
+        assertEquals("HDFCBK", SmsParser.senderId("jd-hdfcbk"))
+        assertEquals("56161", SmsParser.senderId("56161"))
+        assertEquals("EMIRATESNBD", SmsParser.senderId("EmiratesNBD"))
+    }
+
+    @Test
+    fun toTransaction_fromASenderNotYetTrusted_needsReview() {
+        val parsed = SmsParser.parse("Debited USD 25.00 from a/c XX1234 at Starbucks on 26-Oct-26.")!!
+
+        assertEquals(com.example.spendly.data.model.TransactionStatus.NEEDS_REVIEW, parsed.toTransaction(autoSave = true, trustedSender = false).status)
+        assertEquals(com.example.spendly.data.model.TransactionStatus.CONFIRMED, parsed.toTransaction(autoSave = true, trustedSender = true).status)
+    }
+
+    @Test
+    fun isSameMessage_matchesOneSmsReadWithTwoDifferentTimes() {
+        val body = "Debited Rs 20.00 from a/c X1234 on 04Nov26 18:41 via UPI to Tea Stall. Ref 1.Bal Rs 10.00 -Federal Bank"
+        val asItArrived = SmsParser.smsKey(1_000_000L, body)
+        val hour = 60 * 60 * 1000L
+
+        // The inbox can give the time it was received where the receiver saw the time it was sent
+        assertTrue(SmsParser.isSameMessage(asItArrived, SmsParser.smsKey(1_000_000L + hour, body)))
+        assertFalse(SmsParser.isSameMessage(asItArrived, SmsParser.smsKey(1_000_000L + 25 * hour, body)))
+        assertFalse(SmsParser.isSameMessage(asItArrived, SmsParser.smsKey(1_000_000L, "$body!")))
     }
 
     @Test
