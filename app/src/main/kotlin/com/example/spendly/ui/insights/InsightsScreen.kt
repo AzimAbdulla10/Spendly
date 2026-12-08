@@ -64,6 +64,7 @@ import com.example.spendly.data.model.Category
 import com.example.spendly.data.model.Transaction
 import com.example.spendly.ui.components.SpendlyCard
 import com.example.spendly.ui.components.DockClearance
+import com.example.spendly.ui.components.LocalToday
 import com.example.spendly.ui.components.stitchCategoryColors
 import com.example.spendly.ui.theme.CalendarToday
 import com.example.spendly.ui.theme.SpaceGroteskFontFamily
@@ -95,24 +96,29 @@ fun InsightsScreen(
     defaultCurrency: String = "INR",
     selectedMonth: YearMonth = YearMonth.now(),
     onMonthSelected: (YearMonth) -> Unit = {},
-    weeklyRequest: Int = 0
+    weeklyRequest: Boolean = false,
+    onWeeklyShown: () -> Unit = {}
 ) {
     val colors = SpendlyTheme.colors
     var isMonthlySelected by remember { mutableStateOf(true) }
     // The This week widget opens Insights in weekly view
+    // once: after that, Monthly or Weekly is the user's choice again
     LaunchedEffect(weeklyRequest) {
-        if (weeklyRequest > 0) isMonthlySelected = false
+        if (weeklyRequest) {
+            isMonthlySelected = false
+            onWeeklyShown()
+        }
     }
     var monthPickerOpen by remember { mutableStateOf(false) }
     // Weekly mode: 0 is the last 7 days, 1 the 7 days before that, and so on
     var weekOffset by remember { mutableIntStateOf(0) }
     var weekPickerOpen by remember { mutableStateOf(false) }
 
-    val today = LocalDate.now()
+    val today = LocalToday.current
 
     // Dynamically filter transactions based on selected timeframe
     val (weekStart, weekEnd) = weekRange(weekOffset, today)
-    val periodTransactions = remember(transactions, isMonthlySelected, selectedMonth, weekOffset) {
+    val periodTransactions = remember(transactions, isMonthlySelected, selectedMonth, weekStart) {
         if (isMonthlySelected) {
             transactions.filter { YearMonth.from(it.date) == selectedMonth }
         } else {
@@ -539,7 +545,7 @@ private val DayParts = listOf("Morning" to 5, "Afternoon" to 12, "Evening" to 17
 @Composable
 private fun WeekHeatmap(weekStart: LocalDate, transactions: List<Transaction>, hue: Color, currencySymbol: String) {
     val colors = SpendlyTheme.colors
-    val today = LocalDate.now()
+    val today = LocalToday.current
     // Keyed by column (day of the week shown) then row (part of the day)
     val byCell = remember(transactions, weekStart) {
         transactions.filter { it.time != null }.groupBy { tx ->

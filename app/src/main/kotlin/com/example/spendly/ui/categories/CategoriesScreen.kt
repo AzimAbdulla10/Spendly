@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -179,7 +180,8 @@ fun CategoryDetailScreen(
     currencySymbol: String = "₹"
 ) {
     val colors = SpendlyTheme.colors
-    var month by remember(initialMonth) { mutableStateOf(initialMonth) }
+    // Kept while an expense opened from here is shown
+    var month by rememberSaveable(initialMonth) { mutableStateOf(initialMonth) }
 
     val items = transactions
         .filter { it.category == category && YearMonth.from(it.date) == month }

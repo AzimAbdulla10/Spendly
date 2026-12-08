@@ -99,6 +99,7 @@ import com.example.spendly.ui.theme.Emerald
 import com.example.spendly.ui.theme.rankShade
 import com.example.spendly.ui.theme.quiet
 import com.example.spendly.ui.theme.restingBar
+import com.example.spendly.ui.components.LocalToday
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -626,7 +627,7 @@ private fun WeekTile(
     val dayLabel = when (lastIndex - day) {
         0 -> "Today"
         1 -> "Yesterday"
-        else -> LocalDate.now().minusDays((lastIndex - day).toLong()).format(DateTimeFormatter.ofPattern("EEEE"))
+        else -> LocalToday.current.minusDays((lastIndex - day).toLong()).format(DateTimeFormatter.ofPattern("EEEE"))
     }
 
     TintedTile(tint = tint, modifier = modifier.squish(squish), shape = RoundedCornerShape(squish.cornerRadius())) {

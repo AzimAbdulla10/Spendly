@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,8 +82,9 @@ fun CalendarScreen(
     currencySymbol: String = "₹"
 ) {
     val colors = SpendlyTheme.colors
-    // Opens on today in the current month, and on the 1st of any other
-    var selectedDate by remember(selectedMonth) {
+    // Opens on today in the current month, and on the 1st of any other; kept while an expense
+    // opened from here is shown, so coming back lands on the same day
+    var selectedDate by rememberSaveable(selectedMonth) {
         mutableStateOf(if (YearMonth.from(today) == selectedMonth) today else selectedMonth.atDay(1))
     }
 

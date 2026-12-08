@@ -1,10 +1,12 @@
 package com.example.spendly
 
 import android.app.Application
+import android.util.Log
 import com.example.spendly.data.Rates
 import com.example.spendly.data.SpendlyPreferences
 import com.example.spendly.data.TransactionRepository
 import com.example.spendly.data.db.SpendlyDatabase
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -22,7 +24,12 @@ class SpendlyApplication : Application() {
     val rates by lazy { Rates(this, preferences.defaultCurrency) }
     val repository by lazy { TransactionRepository(database.transactionDao(), rates) }
 
-    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    // Background work here is widgets and rates: a failure in it, such as the widget host having
+    // died, must never take the app down. Only the exception's class is logged, never its message
+    private val appScope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Default +
+            CoroutineExceptionHandler { _, e -> Log.w("Spendly", "Background work failed: ${e.javaClass.simpleName}") }
+    )
 
     override fun onCreate() {
         super.onCreate()

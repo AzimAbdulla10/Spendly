@@ -35,6 +35,7 @@ import android.net.Uri
 import com.example.spendly.data.CsvBackup
 import com.example.spendly.data.readAtMost
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
 
 /** What was spent in one currency: in that currency, and what it comes to in the display currency. */
@@ -70,7 +71,11 @@ class SpendlyViewModel(
     val today: StateFlow<LocalDate> = _today.asStateFlow()
 
     fun refreshToday() {
+        val was = YearMonth.from(_today.value)
         _today.value = LocalDate.now()
+        // Left on the current month, the screens move on with it into a new one
+        val now = YearMonth.from(_today.value)
+        if (now != was && _selectedMonth.value == was) _selectedMonth.value = now
     }
 
     private val _smsAutoSave = MutableStateFlow(preferences.isSmsAutoSaveEnabled)
@@ -240,17 +245,24 @@ class SpendlyViewModel(
     // The row as it was stored, kept so Undo puts back exactly that
     private var lastDeleted: Transaction? = null
 
+    private var deleting: Job? = null
+
     fun deleteTransaction(id: Long) {
-        viewModelScope.launch {
+        deleting = viewModelScope.launch {
             lastDeleted = repository.getStored(id)
             repository.deleteById(id)
         }
     }
 
-    /** Puts back an expense that was just deleted, under its old id. */
-    fun restoreTransaction(transaction: Transaction) {
+    /**
+     * Puts back the expense just deleted, as it was stored, under its old id. Waits for the delete
+     * to finish, so an Undo tapped straight away still has the stored copy, never a converted one.
+     */
+    fun restoreTransaction(id: Long) {
+        val pending = deleting
         viewModelScope.launch {
-            repository.addTransaction(lastDeleted?.takeIf { it.id == transaction.id } ?: transaction)
+            pending?.join()
+            lastDeleted?.takeIf { it.id == id }?.let { repository.addTransaction(it) }
         }
     }
 

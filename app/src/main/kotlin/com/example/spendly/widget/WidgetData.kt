@@ -187,6 +187,9 @@ internal suspend fun loadWidget(context: Context): Pair<WidgetData, WidgetStyle>
         dailyAverage = monthTotal / today.dayOfMonth,
         split = inMonth.groupBy { it.category }
             .mapValues { (_, txs) -> txs.sumOf { it.spend } }
+            // A category whose expenses were all paid back has nothing to show, and a month of
+            // only those would make the ring's share 0/0
+            .filterValues { it > 0 }
             .entries.sortedByDescending { it.value }
             .map { it.key to it.value },
         week = days.map { day -> all.filter { it.date == day }.sumOf { it.spend } },
