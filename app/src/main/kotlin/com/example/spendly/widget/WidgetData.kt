@@ -96,6 +96,9 @@ internal class WidgetStyle(
     val outline = (if (light) Color.Black else Color.White).copy(alpha = 0.12f)
     val positive = bright(base.tint(TintSafe).accent)
     val highlight = bright(base.tint(TintTime).accent)
+    // The same two as text: a darker shade on light widgets, where the bar colours are too pale to read
+    val positiveText = if (light) base.tint(TintSafe).secondary else positive
+    val highlightText = if (light) base.tint(TintTime).secondary else highlight
     val neutralBar = if (light) Color(0xFFDFE3EA) else Color(0xFF2A2F3A)
     val plusFill = base.primary
     val onPlus = base.onPrimary
@@ -105,6 +108,9 @@ internal class WidgetStyle(
 
     /** A tint's colour for a bar or a line of text, lifted like the rest on plain dark widgets. */
     fun accent(tint: TileTint) = bright(tint.accent)
+
+    /** [accent] for text: a darker shade on light widgets so it stays readable. */
+    fun accentText(tint: TileTint) = if (light) tint.secondary else accent(tint)
 
     /** A widget's header label. */
     fun label(tint: TileTint) = when {
@@ -181,6 +187,9 @@ internal suspend fun loadWidget(context: Context): Pair<WidgetData, WidgetStyle>
         dailyAverage = monthTotal / today.dayOfMonth,
         split = inMonth.groupBy { it.category }
             .mapValues { (_, txs) -> txs.sumOf { it.spend } }
+            // A category whose expenses were all paid back has nothing to show, and a month of
+            // only those would make the ring's share 0/0
+            .filterValues { it > 0 }
             .entries.sortedByDescending { it.value }
             .map { it.key to it.value },
         week = days.map { day -> all.filter { it.date == day }.sumOf { it.spend } },

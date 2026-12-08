@@ -50,6 +50,7 @@ import com.example.spendly.data.model.Category
 import com.example.spendly.data.model.Transaction
 import com.example.spendly.data.model.TransactionStatus
 import com.example.spendly.ui.components.DockClearance
+import com.example.spendly.ui.components.LocalToday
 import com.example.spendly.ui.components.ScreenHeader
 import com.example.spendly.ui.components.TintedTile
 import com.example.spendly.ui.components.TransactionRows
@@ -104,7 +105,7 @@ fun ActivityScreen(
             }
     }
     val days = filtered.groupBy { it.date }.entries.toList()
-    val today = LocalDate.now()
+    val today = LocalToday.current
     // Tracked across every day's tile, so an expense that starts a new day still arrives in green
     val seen = rememberSeenIds(transactions.map { it.id })
 

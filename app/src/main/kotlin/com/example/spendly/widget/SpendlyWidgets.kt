@@ -389,7 +389,7 @@ private fun WeekContent(data: WidgetData, style: WidgetStyle) {
                     ) {
                         Label(
                             "${if (change > 0) "+" else "−"}${kotlin.math.abs(change)}% vs last week",
-                            if (change > 0) style.highlight else style.positive,
+                            if (change > 0) style.highlightText else style.positiveText,
                             size = 12.sp,
                             weight = FontWeight.Medium
                         )
@@ -406,7 +406,8 @@ private fun WeekContent(data: WidgetData, style: WidgetStyle) {
                     else -> style.neutralBar
                 }
                 val figure = when (index) {
-                    data.week.lastIndex, peak -> color
+                    data.week.lastIndex -> style.positiveText
+                    peak -> style.highlightText
                     else -> style.muted
                 }
                 Column(
@@ -502,7 +503,7 @@ private fun RecentContent(data: WidgetData, style: WidgetStyle) {
                     size = 12.sp,
                     modifier = GlanceModifier.defaultWeight()
                 )
-                Label("View all ›", style.positive, size = 13.sp, weight = FontWeight.Medium)
+                Label("View all ›", style.positiveText, size = 13.sp, weight = FontWeight.Medium)
             }
         }
     }
@@ -547,7 +548,7 @@ private fun TodayContent(data: WidgetData, style: WidgetStyle) {
             Label(
                 if (pace > 1.0) "${style.amount(data.today - data.dailyAverage)} over your ${style.amount(data.dailyAverage)} average"
                 else "${style.amount(data.dailyAverage - data.today)} left of your ${style.amount(data.dailyAverage)} average",
-                style.accent(tint),
+                style.accentText(tint),
                 size = 12.sp
             )
         }

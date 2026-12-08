@@ -98,6 +98,8 @@ import com.example.spendly.ui.theme.TileTint
 import com.example.spendly.ui.theme.Emerald
 import com.example.spendly.ui.theme.rankShade
 import com.example.spendly.ui.theme.quiet
+import com.example.spendly.ui.theme.restingBar
+import com.example.spendly.ui.components.LocalToday
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -353,7 +355,7 @@ fun HomeScreen(
                                         else "$currencySymbol${String.format("%,.0f", left)} left of $currencySymbol${String.format("%,.0f", monthlyBudget)}",
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Medium,
-                                    color = if (over) BudgetOver else tile.textPrimary,
+                                    color = if (over) tile.error else tile.textPrimary,
                                     modifier = Modifier.weight(1f)
                                 )
                                 if (current && !over) {
@@ -361,7 +363,7 @@ fun HomeScreen(
                                     Text(
                                         text = "$currencySymbol${String.format("%,.0f", kotlin.math.abs(ahead))} ${if (ahead > 0) "over" else "under"} pace",
                                         fontSize = 12.sp,
-                                        color = if (ahead > 0) tile.tertiary else tile.primary
+                                        color = if (ahead > 0) tile.tertiary else if (tile.isDark) tile.primary else tile.textSecondary
                                     )
                                 }
                             }
@@ -625,7 +627,7 @@ private fun WeekTile(
     val dayLabel = when (lastIndex - day) {
         0 -> "Today"
         1 -> "Yesterday"
-        else -> LocalDate.now().minusDays((lastIndex - day).toLong()).format(DateTimeFormatter.ofPattern("EEEE"))
+        else -> LocalToday.current.minusDays((lastIndex - day).toLong()).format(DateTimeFormatter.ofPattern("EEEE"))
     }
 
     TintedTile(tint = tint, modifier = modifier.squish(squish), shape = RoundedCornerShape(squish.cornerRadius())) {
@@ -679,7 +681,7 @@ private fun WeekTile(
                 ) {
                     shown.forEachIndexed { index, fraction ->
                         val barColor by animateColorAsState(
-                            if (index == day) tile.primary else tile.containerHigh,
+                            if (index == day) tile.primary else tile.restingBar,
                             animationSpec = Motion.move(Motion.Short),
                             label = "weekBar"
                         )
@@ -758,7 +760,7 @@ private fun MonthStepButton(icon: ImageVector, label: String, enabled: Boolean, 
     }
 }
 
-/** The budget bar and its caption once the month's spend has passed the budget. */
+/** The budget bar once the month's spend has passed the budget. */
 private val BudgetOver = Color(0xFFE2605C)
 
 /**

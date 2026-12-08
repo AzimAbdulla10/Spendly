@@ -76,6 +76,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -115,6 +117,8 @@ import com.example.spendly.ui.theme.Motion
 import com.example.spendly.ui.theme.tint
 import com.example.spendly.ui.theme.OnTintSafe
 import com.example.spendly.ui.theme.TintSafe
+import com.example.spendly.ui.theme.textHue
+import com.example.spendly.ui.components.LocalToday
 import androidx.compose.ui.graphics.lerp
 
 /**
@@ -147,23 +151,24 @@ fun AddTransactionScreen(
         background = if (theme.isDark) lerp(theme.background, TintSafe, 0.1f) else lerp(Color.White, TintSafe, 0.12f),
         container = if (theme.isDark) lerp(theme.background, TintSafe, 0.17f) else Color.White,
         textSecondary = moneyTint.secondary,
-        textMuted = moneyTint.secondary.copy(alpha = 0.7f),
+        textMuted = moneyTint.secondary.copy(alpha = if (theme.isDark) 0.7f else 0.8f),
         primary = TintSafe,
         onPrimary = OnTintSafe
     )
     val amountWell = if (theme.isDark) lerp(theme.background, TintSafe, 0.26f) else lerp(Color.White, TintSafe, 0.24f)
 
-    var amountStr by remember {
+    // The form keeps what was typed through a rotation, a theme change or Android closing the app
+    var amountStr by rememberSaveable {
         mutableStateOf(
             (editing?.amount ?: prefillAmount)
                 ?.let { String.format(Locale.US, "%.2f", it).removeSuffix("00").removeSuffix(".") } ?: "0"
         )
     }
-    var selectedCategory by remember { mutableStateOf(editing?.category ?: prefillCategory ?: Category.FOOD) }
-    var date by remember { mutableStateOf(editing?.date ?: initialDate) }
-    var pickingDate by remember { mutableStateOf(false) }
-    var sharing by remember { mutableStateOf(editing?.sharing ?: Sharing()) }
-    var pickingSharing by remember { mutableStateOf(false) }
+    var selectedCategory by rememberSaveable { mutableStateOf(editing?.category ?: prefillCategory ?: Category.FOOD) }
+    var date by rememberSaveable { mutableStateOf(editing?.date ?: initialDate) }
+    var pickingDate by rememberSaveable { mutableStateOf(false) }
+    var sharing by rememberSaveable(stateSaver = SharingSaver) { mutableStateOf(editing?.sharing ?: Sharing()) }
+    var pickingSharing by rememberSaveable { mutableStateOf(false) }
     var saved by remember { mutableStateOf(false) }
     LaunchedEffect(saved) {
         if (saved) {
@@ -172,11 +177,11 @@ fun AddTransactionScreen(
         }
     }
     val categoryAccent by animateColorAsState(
-        theme.tint(stitchCategoryColors[selectedCategory] ?: theme.textMuted).accent,
+        theme.textHue(theme.tint(stitchCategoryColors[selectedCategory] ?: theme.textMuted)),
         animationSpec = Motion.move(Motion.Short),
         label = "categoryAccent"
     )
-    var item by remember { mutableStateOf(editing?.item.orEmpty()) }
+    var item by rememberSaveable { mutableStateOf(editing?.item.orEmpty()) }
 
     // Height the screen doesn't need, measured at the spacer above the keypad; up to
     // MaxAmountRoom of it goes to the amount
@@ -204,9 +209,9 @@ fun AddTransactionScreen(
 
     // The expense's own currency, and the rate to the display currency when they differ: the one
     // it was saved with, else the latest known, unless the user types their own
-    var currency by remember { mutableStateOf(editing?.currency ?: spendingCurrency) }
-    var manualRate by remember { mutableStateOf<Double?>(null) }
-    var pickingCurrency by remember { mutableStateOf(false) }
+    var currency by rememberSaveable { mutableStateOf(editing?.currency ?: spendingCurrency) }
+    var manualRate by rememberSaveable { mutableStateOf<Double?>(null) }
+    var pickingCurrency by rememberSaveable { mutableStateOf(false) }
     val rate = if (currency == defaultCurrency) null
         else manualRate ?: editing?.rate?.takeIf { editing.currency == currency } ?: fx.rate(currency, defaultCurrency)
     val currencySymbol = currencySymbol(currency)
@@ -351,7 +356,7 @@ fun AddTransactionScreen(
                             Text(
                                 text = "Item, e.g. Masala dosa",
                                 fontSize = 14.sp,
-                                color = colors.textSecondary.copy(alpha = 0.6f)
+                                color = colors.textSecondary.copy(alpha = if (theme.isDark) 0.6f else 0.85f)
                             )
                         }
                         innerTextField()
@@ -365,7 +370,7 @@ fun AddTransactionScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                val today = LocalDate.now()
+                val today = LocalToday.current
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(14.dp))
@@ -575,7 +580,7 @@ fun AddTransactionScreen(
                                 text = cat.shortName,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = if (isSelected) catTint.accent else colors.textSecondary,
+                                color = if (isSelected) theme.textHue(catTint) else colors.textSecondary,
                                 maxLines = 1
                             )
                         }
@@ -841,6 +846,11 @@ private fun SharingChip(sharing: Sharing, currencySymbol: String, colors: Spendl
  * "Currency": which currency this expense is in, and when it isn't the display currency, what
  * one of it is worth. The rate starts at the one Spendly has; typing another keeps the typed one.
  */
+private val SharingSaver = listSaver<Sharing, Any?>(
+    save = { listOf(it.paidBack, it.owed, it.myShare) },
+    restore = { Sharing(paidBack = it[0] as Boolean, owed = it[1] as Boolean, myShare = it[2] as Double?) }
+)
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun CurrencySheet(
@@ -851,9 +861,9 @@ private fun CurrencySheet(
     onDismiss: () -> Unit
 ) {
     val colors = SpendlyTheme.colors
-    var picked by remember { mutableStateOf(current) }
+    var picked by rememberSaveable { mutableStateOf(current) }
     // Null until the user types in the field
-    var rateText by remember(picked) { mutableStateOf<String?>(null) }
+    var rateText by rememberSaveable(picked) { mutableStateOf<String?>(null) }
     val known = rateFor(picked)
     val typed = rateText?.toDoubleOrNull()?.takeIf { it > 0 }
     val foreign = picked != displayCurrency
@@ -940,7 +950,7 @@ private fun WhoIsThisForSheet(
     onDismiss: () -> Unit
 ) {
     val colors = SpendlyTheme.colors
-    var choice by remember {
+    var choice by rememberSaveable {
         mutableStateOf(
             when {
                 current.isSplit -> ShareChoice.SPLIT
@@ -952,12 +962,12 @@ private fun WhoIsThisForSheet(
     }
     // How many people share the bill, you included. It isn't stored: an existing split starts
     // on the count its share was an equal part of, else on 2
-    var people by remember {
+    var people by rememberSaveable {
         mutableIntStateOf(
             current.myShare?.takeIf { amount > 0 }?.let { mine -> (2..MaxPeople).firstOrNull { equalShare(amount, it) == mine } } ?: 2
         )
     }
-    var shareText by remember {
+    var shareText by rememberSaveable {
         mutableStateOf(current.myShare?.let(::shareInput) ?: equalShare(amount, people)?.let(::shareInput).orEmpty())
     }
     val equal = equalShare(amount, people)

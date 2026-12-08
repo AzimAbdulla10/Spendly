@@ -17,7 +17,7 @@ val StitchDarkDivider = Color(0xFF1C1D20)
 
 val StitchDarkOnSurface = Color(0xFFF4F4F5)
 val StitchDarkOnSurfaceVariant = Color(0xFF9A9EA6)
-val StitchDarkMuted = Color(0xFF6E737C)
+val StitchDarkMuted = Color(0xFF7C808A)
 
 val StitchDarkPrimary = Color(0xFFF4F4F5)
 val StitchDarkPrimaryContainer = Color(0xFF2A2B2F)

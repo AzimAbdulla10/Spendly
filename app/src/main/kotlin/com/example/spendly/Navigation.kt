@@ -71,6 +71,7 @@ import com.example.spendly.data.model.TransactionStatus
 import com.example.spendly.ui.components.DockClearance
 import java.time.LocalDate
 import kotlinx.coroutines.delay
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.scaleIn
 import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
@@ -79,6 +80,7 @@ import com.example.spendly.ui.activity.ActivityFilter
 import com.example.spendly.widget.WidgetLaunch
 import com.example.spendly.widget.WidgetTarget
 import com.example.spendly.ui.components.LocalShownMemory
+import com.example.spendly.ui.components.LocalToday
 import com.example.spendly.ui.components.ShownMemory
 
 // Screen motion. Screens are transparent over one wallpaper, so every transition fades
@@ -155,7 +157,8 @@ fun MainNavigation(
     }
 
     // From a home screen widget: start from Home, then open what was tapped
-    var insightsWeeklyRequest by remember { mutableIntStateOf(0) }
+    // Set by a This week widget tap, cleared once Insights has switched to weekly
+    var insightsWeekly by remember { mutableStateOf(false) }
     LaunchedEffect(widgetTarget) {
         val target = widgetTarget ?: return@LaunchedEffect
         backStack.add(HomeDestination)
@@ -163,7 +166,7 @@ fun MainNavigation(
         when (target.screen) {
             WidgetLaunch.WEEK -> {
                 backStack.add(InsightsDestination)
-                insightsWeeklyRequest++
+                insightsWeekly = true
             }
             WidgetLaunch.REVIEW -> backStack.add(ActivityDestination(reviewOnly = true))
             WidgetLaunch.ACTIVITY -> backStack.add(ActivityDestination())
@@ -192,8 +195,8 @@ fun MainNavigation(
         }
     }
 
-    // The expense just deleted, offered back for a few seconds
-    var deleted by remember { mutableStateOf<Transaction?>(null) }
+    // The expense just deleted, offered back for a few seconds; kept through a rotation
+    var deleted by rememberSaveable { mutableStateOf<Long?>(null) }
     LaunchedEffect(deleted) {
         if (deleted != null) {
             delay(5_000)
@@ -226,7 +229,7 @@ fun MainNavigation(
         )
     }
 
-    CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
+    CompositionLocalProvider(LocalGlassBackdrop provides backdrop, LocalToday provides today) {
         Box(modifier = Modifier.fillMaxSize()) {
             // Wallpaper + screens are recorded so the floating dock can blur them
             Box(modifier = Modifier.fillMaxSize().glassBackdropSource(backdrop)) {
@@ -302,7 +305,8 @@ fun MainNavigation(
                                 defaultCurrency = defaultCurrency,
                                 selectedMonth = selectedMonth,
                                 onMonthSelected = { vm.setSelectedMonth(it) },
-                                weeklyRequest = insightsWeeklyRequest
+                                weeklyRequest = insightsWeekly,
+                                onWeeklyShown = { insightsWeekly = false }
                             )
                         }
                         entry<SettingsDestination> {
@@ -401,7 +405,7 @@ fun MainNavigation(
                                     },
                                     onDelete = {
                                         vm.deleteTransaction(tx.id)
-                                        deleted = tx
+                                        deleted = tx.id
                                         close()
                                     },
                                     onCancel = { close() }

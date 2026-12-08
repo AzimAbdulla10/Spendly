@@ -91,6 +91,7 @@ Every agent re-checked its own findings against the code. The coordinator then r
 - **Where:** `data/Rates.kt:100-103`
 - **What goes wrong:** the URL `…/currency-api@2026-11-20/v1/currencies/aed.min.json` tells jsDelivr that this IP spent in AED on that day. The request is HTTPS, but the host sees the path. That is arguably at odds with "no request may ever carry user data". The latest-rates request carries nothing.
 - **Fix:** this is the owner's call. Options: fetch a fixed window of recent days whatever was spent, use only the latest table, or record the exception in CLAUDE.md.
+- **Decision (2026-12-08):** kept as it is and recorded as a known exception in CLAUDE.md.
 
 ### L4. CSV export allows formula injection (S)
 - **Where:** `data/CsvBackup.kt:17-28, 64-65`

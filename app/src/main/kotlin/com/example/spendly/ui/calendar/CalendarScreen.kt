@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,6 +66,7 @@ import com.example.spendly.ui.components.TintedTile
 import com.example.spendly.ui.theme.tint
 import com.example.spendly.ui.theme.Emerald
 import com.example.spendly.ui.theme.quiet
+import com.example.spendly.ui.theme.OnTintSafe
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,8 +82,9 @@ fun CalendarScreen(
     currencySymbol: String = "₹"
 ) {
     val colors = SpendlyTheme.colors
-    // Opens on today in the current month, and on the 1st of any other
-    var selectedDate by remember(selectedMonth) {
+    // Opens on today in the current month, and on the 1st of any other; kept while an expense
+    // opened from here is shown, so coming back lands on the same day
+    var selectedDate by rememberSaveable(selectedMonth) {
         mutableStateOf(if (YearMonth.from(today) == selectedMonth) today else selectedMonth.atDay(1))
     }
 
@@ -220,7 +223,6 @@ fun CalendarScreen(
                             }
                             val levelOf = heatLevels(dayTotals.values)
                             val ramp = heatRamp(tile.primary, tile.textPrimary)
-                            val tileBackground = colors.tint(Emerald).background
 
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 for (week in 0 until (totalCells / 7)) {
@@ -256,7 +258,7 @@ fun CalendarScreen(
                                                         fontWeight = if (isSelected || date == today) FontWeight.Medium else FontWeight.Normal,
                                                         // The two strongest steps are bright, so their number goes dark
                                                         color = when {
-                                                            level >= 3 -> tileBackground
+                                                            level >= 3 -> OnTintSafe
                                                             date > today -> tile.textMuted
                                                             else -> tile.textPrimary
                                                         },

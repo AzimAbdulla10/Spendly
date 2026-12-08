@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +43,12 @@ import com.example.spendly.ui.theme.SpaceGroteskFontFamily
 import com.example.spendly.ui.theme.SpendlyTheme
 import com.example.spendly.ui.theme.getIcon
 import java.time.format.DateTimeFormatter
+
+/**
+ * Today's date for labels such as "Today" and "Yesterday". Provided from the view model, which
+ * refreshes it when the app returns to the front, so a screen left open past midnight moves on.
+ */
+val LocalToday = compositionLocalOf { java.time.LocalDate.now() }
 
 @Composable
 fun TransactionItem(
@@ -97,7 +104,7 @@ fun TransactionItem(
                 color = colors.textPrimary,
                 maxLines = 1
             )
-            val today = java.time.LocalDate.now()
+            val today = LocalToday.current
             val formattedDate = when (transaction.date) {
                 today -> "Today"
                 today.minusDays(1) -> "Yesterday"
