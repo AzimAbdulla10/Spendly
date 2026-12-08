@@ -43,10 +43,12 @@ class TransactionRepository(private val dao: TransactionDao, private val rates: 
         dao.withUnsettledRate(display)
             .filter { it.rateSource != RateSource.MANUAL }
             .groupBy { it.currency to it.date }
-            .entries.take(15)
+            .entries.filterNot { (day, _) -> rates.isMissing(day.first, display, day.second) }
+            .take(15)
             .forEach { (day, rows) ->
                 val rate = rates.onDate(day.first, display, day.second) ?: return@forEach
-                rows.forEach { dao.settleRate(it.id, rate, display) }
+                // The fetch takes a while, so an expense edited meanwhile is left as the edit made it
+                rows.forEach { dao.settleRate(it.id, rate, display, day.first, day.second) }
             }
     }
 }

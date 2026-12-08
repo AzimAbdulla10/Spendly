@@ -31,8 +31,10 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE (rateSource = 'ESTIMATED' AND rateCurrency = :display) OR (rate IS NULL AND currency != :display)")
     suspend fun withUnsettledRate(display: String): List<Transaction>
 
-    @Query("UPDATE transactions SET rate = :rate, rateCurrency = :display, rateSource = 'FETCHED' WHERE id = :id")
-    suspend fun settleRate(id: Long, rate: Double, display: String)
+    // Only while it's still a guess in that currency on that day: a rate typed, or a currency or
+    // day changed, after the fetch began is kept
+    @Query("UPDATE transactions SET rate = :rate, rateCurrency = :display, rateSource = 'FETCHED' WHERE id = :id AND rateSource IN ('ESTIMATED', 'NONE') AND currency = :currency AND date = :date")
+    suspend fun settleRate(id: Long, rate: Double, display: String, currency: String, date: LocalDate)
 
     @Query("UPDATE transactions SET status = 'CONFIRMED' WHERE id = :id")
     suspend fun confirm(id: Long)

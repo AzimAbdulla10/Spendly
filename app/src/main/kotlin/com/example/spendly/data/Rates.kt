@@ -55,6 +55,14 @@ data class Fx(val display: String, val perUsd: Map<String, Double>, val updated:
     }
 
     companion object {
+        /**
+         * Whether a fetched [rate] is believable next to the one the phone already has: the major
+         * currencies don't move threefold, even years apart, so anything further off is a broken
+         * feed and is ignored rather than poisoning every total.
+         */
+        fun isPlausible(rate: Double, expected: Double?): Boolean =
+            rate.isFinite() && rate > 0 && (expected == null || rate in expected / 3..expected * 3)
+
         /** Rates of 16 Nov 2026, so a first run with no connection still converts sensibly. */
         val Bundled = mapOf(
             "USD" to 1.0, "INR" to 94.1106, "AED" to 3.6725, "EUR" to 0.9073, "GBP" to 0.7569,
@@ -75,7 +83,10 @@ class Rates(context: Context, displayCurrency: String) {
         Fx(
             display = displayCurrency,
             perUsd = Fx.Bundled + supportedCurrencies.mapNotNull { code ->
-                store.getFloat(code, 0f).takeIf { it > 0 }?.let { code to it.toDouble() }
+                // Kept as text since v8; older versions kept a less precise float under the bare code
+                val saved = store.getString(KEY_RATE + code, null)?.toDoubleOrNull()
+                    ?: runCatching { store.getFloat(code, 0f).toDouble() }.getOrNull()
+                saved?.takeIf { it.isFinite() && it > 0 }?.let { code to it }
             },
             updated = store.getString(KEY_UPDATED, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         )
@@ -89,8 +100,9 @@ class Rates(context: Context, displayCurrency: String) {
         val today = LocalDate.now()
         if (_fx.value.updated == today) return@withContext true
         val table = latest() ?: return@withContext false
+        if (table.any { (code, value) -> !Fx.isPlausible(value, _fx.value.perUsd[code]) }) return@withContext false
         val edit = store.edit().putString(KEY_UPDATED, today.toString())
-        table.forEach { (code, value) -> edit.putFloat(code, value.toFloat()) }
+        table.forEach { (code, value) -> edit.putString(KEY_RATE + code, value.toString()).remove(code) }
         edit.apply()
         _fx.update { it.copy(perUsd = it.perUsd + table, updated = today) }
         true
@@ -98,10 +110,23 @@ class Rates(context: Context, displayCurrency: String) {
 
     /** What one [from] was worth in [to] on [date], or null when it can't be fetched now. */
     suspend fun onDate(from: String, to: String, date: LocalDate): Double? = withContext(Dispatchers.IO) {
+        // Only codes the app knows go into the address
+        if (from !in supportedCurrencies || to !in supportedCurrencies || isMissing(from, to, date)) return@withContext null
         val f = from.lowercase()
-        val json = get("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@$date/v1/currencies/$f.min.json") ?: return@withContext null
-        json.optJSONObject(f)?.optDouble(to.lowercase())?.takeIf { it.isFinite() && it > 0 }
+        val missing = { missingToday.add(missingKey(from, to, date)); Unit }
+        val json = get("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@$date/v1/currencies/$f.min.json", missing)
+            ?: return@withContext null
+        json.optJSONObject(f)?.optDouble(to.lowercase())?.takeIf { Fx.isPlausible(it, _fx.value.rate(from, to)) }
+            ?: null.also { missing() }
     }
+
+    // Days the rates file had no rate for (before it began, or not out yet), so later syncs today
+    // don't ask again. A failed connection isn't remembered: that day is tried on the next sync
+    private val missingToday = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private fun missingKey(from: String, to: String, date: LocalDate) = "${LocalDate.now()}:$from:$to:$date"
+
+    /** Whether [date]'s rate was found missing today, so asking again would be wasted. */
+    fun isMissing(from: String, to: String, date: LocalDate): Boolean = missingKey(from, to, date) in missingToday
 
     private fun latest(): Map<String, Double>? {
         get("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json")
@@ -114,12 +139,13 @@ class Rates(context: Context, displayCurrency: String) {
             json.optDouble(key(code)).takeIf { it.isFinite() && it > 0 }?.let { code to it }
         }.toMap().takeIf { it.size == supportedCurrencies.size }
 
-    private fun get(url: String): JSONObject? = runCatching {
+    /** [onMissing] runs when the server answered without the file, as opposed to no connection. */
+    private fun get(url: String, onMissing: () -> Unit = {}): JSONObject? = runCatching {
         val connection = URL(url).openConnection() as HttpURLConnection
         connection.connectTimeout = 6000
         connection.readTimeout = 6000
         try {
-            if (connection.responseCode != 200) null
+            if (connection.responseCode != 200) null.also { onMissing() }
             else JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
         } finally {
             connection.disconnect()
@@ -128,5 +154,6 @@ class Rates(context: Context, displayCurrency: String) {
 
     private companion object {
         const val KEY_UPDATED = "updated"
+        const val KEY_RATE = "rate_"
     }
 }

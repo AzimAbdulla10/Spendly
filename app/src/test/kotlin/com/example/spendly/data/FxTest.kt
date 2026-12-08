@@ -6,6 +6,8 @@ import com.example.spendly.data.model.converted
 import com.example.spendly.data.model.owedAmount
 import com.example.spendly.data.model.spend
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Test
@@ -90,5 +92,18 @@ class FxTest {
         // 1000 expenses of AED 0.33 at 22.915: rounding each to paise first would drift
         val total = List(1000) { inr.inDisplay(expense(0.33, "AED", rate = 22.915, rateCurrency = "INR")) }.sumOf { it.spend }
         assertEquals(7561.95, total, 0.005)
+    }
+
+    @Test
+    fun isPlausible_acceptsAnOrdinaryMoveAndRejectsABrokenFeed() {
+        assertTrue(Fx.isPlausible(94.5, expected = 94.1))
+        // Years apart the major currencies move, but nowhere near threefold
+        assertTrue(Fx.isPlausible(64.0, expected = 94.1))
+        assertFalse(Fx.isPlausible(1e40, expected = 94.1))
+        assertFalse(Fx.isPlausible(0.94, expected = 94.1))
+        assertFalse(Fx.isPlausible(Double.NaN, expected = 94.1))
+        // With nothing to compare against, any real positive rate will do
+        assertTrue(Fx.isPlausible(94.5, expected = null))
+        assertFalse(Fx.isPlausible(0.0, expected = null))
     }
 }

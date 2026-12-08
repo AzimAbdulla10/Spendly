@@ -8,6 +8,8 @@ import com.example.spendly.data.db.SpendlyDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -30,18 +32,29 @@ class SpendlyApplication : Application() {
             repository.getAllTransactions().conflate().collect { refreshWidgets() }
         }
         preferences.onChange { refreshWidgets() }
+        // One sync at a time; a request while one runs makes exactly one more run after it
+        appScope.launch {
+            for (request in rateSync) {
+                try {
+                    rates.refresh()
+                    repository.settleRates()
+                } catch (e: Exception) {
+                    // A failed sync is tried again on the next one; the loop has to outlive it
+                    if (e is CancellationException) throw e
+                }
+            }
+        }
         syncRates()
     }
+
+    private val rateSync = Channel<Unit>(Channel.CONFLATED)
 
     /**
      * Brings the rates up to date and settles expenses saved with a guessed one. Does nothing
      * without a connection, and nothing in the app waits for it.
      */
     fun syncRates() {
-        appScope.launch {
-            rates.refresh()
-            repository.settleRates()
-        }
+        rateSync.trySend(Unit)
     }
 
     private var widgetRefresh: Job? = null
