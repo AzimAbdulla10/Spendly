@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
+import android.util.Log
 import com.example.spendly.SpendlyApplication
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -11,12 +12,21 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 
-// Nothing here is logged: an SMS can hold a one-time password or a balance
+// No message text is ever logged, only an error's type: an SMS can hold a one-time password or a balance
 class SmsReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
         val app = context.applicationContext as? SpendlyApplication ?: return
+        // Nothing here may crash the receiver: anything that goes wrong is left for a rescan
+        try {
+            receive(app, intent)
+        } catch (e: Exception) {
+            missed(app, e)
+        }
+    }
+
+    private fun receive(app: SpendlyApplication, intent: Intent) {
         // "Read bank SMS" in Settings is the off switch
         if (!app.preferences.isSmsAutoSaveEnabled) return
 
@@ -49,14 +59,29 @@ class SmsReceiver : BroadcastReceiver() {
             try {
                 if (!app.repository.isSmsRecorded(key, transaction.merchant, transaction.amount, transaction.date)) {
                     val id = app.repository.addSms(transaction) ?: return@launch
-                    SmsNotifier.notifyNewExpense(app, transaction.copy(id = id), app.preferences.defaultCurrency)
+                    // The expense is saved: a notification that fails doesn't need a rescan
+                    try {
+                        SmsNotifier.notifyNewExpense(app, transaction.copy(id = id), app.preferences.defaultCurrency)
+                    } catch (e: Exception) {
+                        Log.w(Tag, "Notification failed: ${e.javaClass.simpleName}")
+                    }
                     app.syncRates()
                 }
             } catch (e: Exception) {
-                // A failed save must not crash the receiver; the next inbox scan picks it up
+                missed(app, e)
             } finally {
                 pendingResult.finish()
             }
         }
+    }
+
+    /** An SMS that wasn't saved: the inbox is scanned when the app next opens. Only the error's type is logged. */
+    private fun missed(app: SpendlyApplication, e: Exception) {
+        app.preferences.needsSmsRescan = true
+        Log.w(Tag, "Bank SMS not saved: ${e.javaClass.simpleName}")
+    }
+
+    private companion object {
+        const val Tag = "SmsReceiver"
     }
 }

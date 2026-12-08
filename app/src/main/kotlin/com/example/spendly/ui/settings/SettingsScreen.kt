@@ -1,6 +1,7 @@
 package com.example.spendly.ui.settings
 
 import android.content.pm.ApplicationInfo
+import com.example.spendly.data.ImportResult
 import android.net.Uri
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.filled.FileUpload
@@ -121,7 +122,7 @@ fun SettingsScreen(
     onMonthlyBudgetChanged: (Double) -> Unit = {},
     expenseCount: Int = 0,
     onExport: (Uri, (Int?) -> Unit) -> Unit = { _, _ -> },
-    onImport: (Uri, (Int?) -> Unit) -> Unit = { _, _ -> },
+    onImport: (Uri, (ImportResult) -> Unit) -> Unit = { _, _ -> },
     onClearAllData: () -> Unit = {},
     onLoadSampleData: () -> Unit = {},
     themeMode: String = "DARK",
@@ -140,13 +141,7 @@ fun SettingsScreen(
         }
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) onImport(uri) { count ->
-            dataMessage = when (count) {
-                null -> "That isn't a Spendly CSV file"
-                0 -> "Nothing new in that file"
-                else -> "Imported $count ${if (count == 1) "expense" else "expenses"}"
-            }
-        }
+        if (uri != null) onImport(uri) { result -> dataMessage = result.message }
     }
     var scanResultMessage by remember { mutableStateOf<String?>(null) }
     var showWipeDialog by remember { mutableStateOf(false) }
@@ -164,8 +159,11 @@ fun SettingsScreen(
         val granted = results[Manifest.permission.RECEIVE_SMS] == true &&
                       results[Manifest.permission.READ_SMS] == true
         hasSmsPermissions = granted
-        if (granted) {
-            scanResultMessage = "SMS allowed. New bank debits will be added"
+        scanResultMessage = when {
+            // Android stops asking after the second no, so the way back is the phone's own settings
+            !granted -> "SMS not allowed, so bank SMS can't be read. If Android doesn't ask again, allow it in the phone's settings for Spendly"
+            results[Manifest.permission.POST_NOTIFICATIONS] == false -> "SMS allowed. New bank debits will be added, but without a notification"
+            else -> "SMS allowed. New bank debits will be added"
         }
     }
 
@@ -668,10 +666,7 @@ fun SettingsScreen(
                                     contentColor = colors.textPrimary
                                 ),
                                 onClick = {
-                                    onScanSms { res ->
-                                        scanResultMessage = if (!res.readable) "Couldn't read SMS. Allow the SMS permission first"
-                                        else "Checked ${res.scannedCount} SMS from the last 90 days \u00B7 ${res.importedCount} added \u00B7 ${res.skippedDuplicates} already saved"
-                                    }
+                                    onScanSms { res -> scanResultMessage = res.message }
                                 },
                                 modifier = Modifier.fillMaxWidth().height(44.dp),
                                 shape = RoundedCornerShape(14.dp),

@@ -20,6 +20,11 @@ class SpendlyPreferences(context: Context) {
         get() = prefs.getBoolean(KEY_SMS_AUTO_SAVE, true)
         set(value) = prefs.edit().putBoolean(KEY_SMS_AUTO_SAVE, value).apply()
 
+    // Set when an incoming bank SMS couldn't be saved; the app scans the inbox when it next opens
+    var needsSmsRescan: Boolean
+        get() = prefs.getBoolean(KEY_SMS_RESCAN, false)
+        set(value) = prefs.edit().putBoolean(KEY_SMS_RESCAN, value).apply()
+
     var themeMode: String
         get() = prefs.getString(KEY_THEME_MODE, "DARK") ?: "DARK"
         set(value) = prefs.edit().putString(KEY_THEME_MODE, value).apply()
@@ -81,6 +86,7 @@ class SpendlyPreferences(context: Context) {
         private const val KEY_DEFAULT_CURRENCY = "key_default_currency"
         private const val KEY_SPENDING_CURRENCY = "key_spending_currency"
         private const val KEY_SMS_AUTO_SAVE = "key_sms_auto_save"
+        private const val KEY_SMS_RESCAN = "key_sms_rescan"
         private const val KEY_THEME_MODE = "key_theme_mode"
         private const val KEY_MONTHLY_BUDGET = "key_monthly_budget"
         private const val KEY_MONTHLY_BUDGET_TEXT = "key_monthly_budget_text"

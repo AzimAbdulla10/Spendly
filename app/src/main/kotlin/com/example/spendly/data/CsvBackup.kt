@@ -21,6 +21,31 @@ fun InputStream.readAtMost(limit: Int): ByteArray? {
     }
 }
 
+/** How an import went: what was added, and what wasn't and why. */
+data class ImportResult(
+    val added: Int = 0,
+    // Rows in the file that couldn't be read (no date, no amount)
+    val skipped: Int = 0,
+    // Added rows left to review: SMS expenses not yet checked, and rows in a currency the app doesn't know
+    val toReview: Int = 0,
+    val failure: Failure? = null
+) {
+    enum class Failure { TooBig, CouldNotOpen, NotSpendly, CouldNotSave }
+
+    val message: String
+        get() = when (failure) {
+            Failure.TooBig -> "That file is too big to import"
+            Failure.CouldNotOpen -> "Couldn't open that file"
+            Failure.NotSpendly -> "That isn't a Spendly CSV file"
+            Failure.CouldNotSave -> "Couldn't save the expenses. Nothing was imported"
+            null -> listOfNotNull(
+                if (added == 0) "Nothing new in that file" else "Imported $added ${if (added == 1) "expense" else "expenses"}",
+                if (toReview > 0) "$toReview to check" else null,
+                if (skipped > 0) "skipped $skipped ${if (skipped == 1) "row" else "rows"} it couldn't read" else null
+            ).joinToString(" \u00B7 ")
+        }
+}
+
 /**
  * Expenses as a CSV file, one per row: the export in Settings, and the import that reads it back.
  * Any spreadsheet opens it. Ids aren't written, so importing never overwrites an expense.
@@ -47,14 +72,24 @@ object CsvBackup {
      * Rows that can't be read (no date, no amount) are skipped; null means it isn't a Spendly file.
      * A currency the app doesn't know becomes [displayCurrency] and the row is left to review.
      */
-    fun read(text: String, displayCurrency: String = "INR"): List<Transaction>? {
+    fun read(text: String, displayCurrency: String = "INR"): List<Transaction>? = readFile(text, displayCurrency)?.expenses
+
+    /** A file's expenses, with how many rows couldn't be read. */
+    data class File(val expenses: List<Transaction>, val skipped: Int)
+
+    fun readFile(text: String, displayCurrency: String = "INR"): File? {
         val rows = parseRows(text.removePrefix("\uFEFF"))
         val columns = rows.firstOrNull()?.map { it.trim().lowercase() } ?: return null
         if ("date" !in columns || "amount" !in columns) return null
-        return rows.drop(1).mapNotNull { row ->
+        var skipped = 0
+        val expenses = rows.drop(1).filter { row -> row.any { it.isNotBlank() } }.mapNotNull { row ->
             fun cell(name: String) = row.getOrNull(columns.indexOf(name))?.trim().orEmpty()
-            val date = runCatching { LocalDate.parse(cell("date")) }.getOrNull() ?: return@mapNotNull null
-            val amount = number(cell("amount"))?.takeIf { it < MaxAmount } ?: return@mapNotNull null
+            val date = runCatching { LocalDate.parse(cell("date")) }.getOrNull()
+            val amount = number(cell("amount"))?.takeIf { it < MaxAmount }
+            if (date == null || amount == null) {
+                skipped++
+                return@mapNotNull null
+            }
             // Files from before currencies were kept are in rupees
             val code = cell("currency").uppercase().ifEmpty { "INR" }
             val known = code in supportedCurrencies
@@ -81,6 +116,7 @@ object CsvBackup {
                 smsKey = cell("sms_key").ifEmpty { null }
             )
         }
+        return File(expenses, skipped)
     }
 
     /**
