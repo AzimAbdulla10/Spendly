@@ -59,6 +59,8 @@ import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.ui.semantics.Role
 
 enum class StitchNavDestination {
@@ -160,6 +162,7 @@ fun StitchBottomDock(
                             .size(48.dp)
                             .onGloballyPositioned { fabCenter = it.boundsInRoot().center }
                             .glassPress(fabInteraction)
+                            .focusRing(fabInteraction)
                             .clip(CircleShape)
                             .background(colors.dockAction)
                             .clickable(interactionSource = fabInteraction, indication = null) { onFabClick(fabCenter) },
@@ -266,6 +269,7 @@ private fun DockItem(
     Box(
         modifier = modifier
             .glassPress(interaction)
+            .focusRing(interaction)
             .clip(CircleShape)
             .selectable(selected = isSelected, interactionSource = interaction, indication = null, role = Role.Tab, onClick = onClick)
             .padding(vertical = 6.dp, horizontal = 4.dp),
@@ -286,9 +290,23 @@ private fun DockItem(
                 text = label,
                 color = tint,
                 fontSize = 11.sp,
-                fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Medium,
-                letterSpacing = 0.sp
+                fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
+                letterSpacing = 0.sp,
+                // At a large font size a label ends in "…" rather than breaking mid-word
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
+}
+
+/**
+ * An outline shown only while a keyboard or switch access has focus here; the dock turns off the
+ * usual ripple, which would otherwise mark it.
+ */
+@Composable
+private fun Modifier.focusRing(interaction: MutableInteractionSource): Modifier {
+    val focused by interaction.collectIsFocusedAsState()
+    val colors = SpendlyTheme.colors
+    return if (focused) border(2.dp, colors.textPrimary, CircleShape) else this
 }

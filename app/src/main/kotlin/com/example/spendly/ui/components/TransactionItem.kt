@@ -38,7 +38,10 @@ import com.example.spendly.data.model.TransactionSource
 import com.example.spendly.data.model.TransactionStatus
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Sms
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.offset
 import com.example.spendly.ui.theme.SpaceGroteskFontFamily
 import com.example.spendly.ui.theme.SpendlyTheme
 import com.example.spendly.ui.theme.getIcon
@@ -67,10 +70,11 @@ fun TransactionItem(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(56.dp)
+            // Grows past 56dp when the phone's font size is large, rather than clipping
+            .heightIn(min = 56.dp)
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 4.dp),
+            .padding(horizontal = 4.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -103,7 +107,8 @@ fun TransactionItem(
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 color = colors.textPrimary,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             val today = LocalToday.current
             val formattedDate = when (transaction.date) {
@@ -140,7 +145,8 @@ fun TransactionItem(
                 // Names give way first, so the date and time always stay readable
                 if (meta.isNotEmpty()) {
                     Text(
-                        text = meta,
+                        // The separator goes with the names, so it leaves with them
+                        text = "$meta ·",
                         fontSize = 12.sp,
                         color = colors.textSecondary,
                         fontWeight = FontWeight.Normal,
@@ -150,11 +156,12 @@ fun TransactionItem(
                     )
                 }
                 Text(
-                    text = if (meta.isNotEmpty()) "· $whenLabel" else whenLabel,
+                    text = whenLabel,
                     fontSize = 12.sp,
                     color = colors.textSecondary,
                     fontWeight = FontWeight.Normal,
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 // Signature: quiet mark on entries read from a bank SMS
                 if (transaction.source == TransactionSource.SMS) {
@@ -210,8 +217,8 @@ fun TransactionItem(
                                 color = OnTintSafe,
                                 modifier = Modifier
                                     .padding(top = 2.dp)
+                                    .pillTouchArea(onClick = onPaid)
                                     .clip(CircleShape)
-                                    .clickable(onClick = onPaid)
                                     .background(TintSafe)
                                     .padding(horizontal = 10.dp, vertical = 2.dp)
                             )
@@ -228,8 +235,8 @@ fun TransactionItem(
                         color = OnTintSafe,
                         modifier = Modifier
                             .padding(top = 2.dp)
+                            .pillTouchArea(onClick = onConfirm)
                             .clip(CircleShape)
-                            .clickable(onClick = onConfirm)
                             .background(TintSafe)
                             .padding(horizontal = 10.dp, vertical = 2.dp)
                     )
@@ -245,3 +252,18 @@ fun TransactionItem(
         }
     }
 }
+
+/**
+ * Lets a small pill inside a row take taps a little way around it, so a near-miss confirms
+ * rather than opening the expense. The extra area is placed outside the pill's own bounds, so
+ * the row keeps its height.
+ */
+private fun Modifier.pillTouchArea(onClick: () -> Unit): Modifier = this
+    .layout { measurable, constraints ->
+        val h = 10.dp.roundToPx()
+        val v = 12.dp.roundToPx()
+        val placeable = measurable.measure(constraints.offset(2 * h, 2 * v))
+        layout(placeable.width - 2 * h, placeable.height - 2 * v) { placeable.place(-h, -v) }
+    }
+    .clickable(role = Role.Button, onClick = onClick)
+    .padding(horizontal = 10.dp, vertical = 12.dp)
