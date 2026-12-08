@@ -71,6 +71,7 @@ import com.example.spendly.data.model.TransactionStatus
 import com.example.spendly.ui.components.DockClearance
 import java.time.LocalDate
 import kotlinx.coroutines.delay
+import android.widget.Toast
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.scaleIn
 import androidx.navigation3.runtime.NavEntryDecorator
@@ -142,10 +143,21 @@ fun MainNavigation(
     val today by vm.today.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
         vm.refreshToday()
+        vm.rescanSmsIfNeeded(context)
         onPauseOrDispose { }
     }
 
     val backStack = rememberNavBackStack(HomeDestination)
+
+    // From an SMS expense notification for an expense since deleted: say so, and forget it, so it
+    // can't open later
+    LaunchedEffect(openTransactionId) {
+        val id = openTransactionId ?: return@LaunchedEffect
+        if (!vm.isStored(id)) {
+            onTransactionOpened()
+            Toast.makeText(context, "That expense was deleted", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     // From an SMS expense notification: open it once it's loaded
     LaunchedEffect(openTransactionId, transactions) {

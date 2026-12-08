@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.combine
 import java.time.YearMonth
 import android.net.Uri
 import com.example.spendly.data.CsvBackup
+import com.example.spendly.data.ImportResult
 import com.example.spendly.data.readAtMost
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -313,6 +314,17 @@ class SpendlyViewModel(
         _smsAutoSave.value = enabled
     }
 
+    /** Whether an expense with this id is still saved. */
+    suspend fun isStored(id: Long): Boolean = repository.getStored(id) != null
+
+    /** Scans the inbox if an incoming bank SMS couldn't be saved while the app was away. */
+    fun rescanSmsIfNeeded(context: android.content.Context) {
+        if (!preferences.needsSmsRescan || _isScanningSms.value) return
+        preferences.needsSmsRescan = false
+        // A scan that stops early is tried again next time; one SMS that can't be saved isn't, or it would never end
+        if (preferences.isSmsAutoSaveEnabled) scanSmsInbox(context) { if (it.stoppedEarly) preferences.needsSmsRescan = true }
+    }
+
     fun scanSmsInbox(context: android.content.Context, onResult: (SmsScanResult) -> Unit = {}) {
         viewModelScope.launch {
             _isScanningSms.value = true
@@ -340,24 +352,38 @@ class SpendlyViewModel(
         }
     }
 
-    /** Adds the expenses in the CSV at [uri] that aren't here already; null if it couldn't be read. */
-    fun importFrom(context: android.content.Context, uri: Uri, onDone: (Int?) -> Unit) {
+    /** Adds the expenses in the CSV at [uri] that aren't here already, and says how it went. */
+    fun importFrom(context: android.content.Context, uri: Uri, onDone: (ImportResult) -> Unit) {
         viewModelScope.launch {
-            val count = withContext(Dispatchers.IO) {
-                runCatching {
-                    // 10 MB is about 100,000 expenses; a bigger file is refused rather than read into memory
-                    val text = context.contentResolver.openInputStream(uri)!!.use { it.readAtMost(10 * 1024 * 1024) }
-                        ?.decodeToString() ?: return@runCatching null
-                    val read = CsvBackup.read(text, preferences.defaultCurrency) ?: return@runCatching null
-                    val fresh = CsvBackup.newOnes(read, repository.getAllStored())
-                    repository.insertAll(fresh)
-                    syncRates()
-                    fresh.size
+            val result = withContext(Dispatchers.IO) {
+                // 10 MB is about 100,000 expenses; a bigger file is refused rather than read into memory
+                val opened = runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { Opened(it.readAtMost(10 * 1024 * 1024)) }
                 }.rethrowCancellation().getOrNull()
+                val bytes = opened?.bytes
+                val file = bytes?.let { CsvBackup.readFile(it.decodeToString(), preferences.defaultCurrency) }
+                when {
+                    opened == null -> ImportResult(failure = ImportResult.Failure.CouldNotOpen)
+                    bytes == null -> ImportResult(failure = ImportResult.Failure.TooBig)
+                    file == null -> ImportResult(failure = ImportResult.Failure.NotSpendly)
+                    else -> runCatching {
+                        val fresh = CsvBackup.newOnes(file.expenses, repository.getAllStored())
+                        repository.insertAll(fresh)
+                        syncRates()
+                        ImportResult(
+                            added = fresh.size,
+                            skipped = file.skipped,
+                            toReview = fresh.count { it.status == TransactionStatus.NEEDS_REVIEW }
+                        )
+                    }.rethrowCancellation().getOrElse { ImportResult(failure = ImportResult.Failure.CouldNotSave) }
+                }
             }
-            onDone(count)
+            onDone(result)
         }
     }
+
+    // A file that opened, with its bytes, or null bytes when it was too big to read
+    private class Opened(val bytes: ByteArray?)
 
     fun clearAllData() {
         viewModelScope.launch {

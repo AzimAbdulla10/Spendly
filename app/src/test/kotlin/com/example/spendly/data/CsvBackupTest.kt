@@ -183,6 +183,22 @@ class CsvBackupTest {
     }
 
     @Test
+    fun readFile_countsRowsItCouldNotReadButNotBlankLines() {
+        val file = CsvBackup.readFile("date,amount\n2026-11-01,120\nnot a date,50\n2026-11-02,\n\n2026-11-03,80\n")!!
+        assertEquals(2, file.expenses.size)
+        assertEquals(2, file.skipped)
+    }
+
+    @Test
+    fun importMessage_namesWhatWentWrong() {
+        assertEquals("That file is too big to import", ImportResult(failure = ImportResult.Failure.TooBig).message)
+        assertEquals("Couldn't open that file", ImportResult(failure = ImportResult.Failure.CouldNotOpen).message)
+        assertEquals("That isn't a Spendly CSV file", ImportResult(failure = ImportResult.Failure.NotSpendly).message)
+        assertEquals("Imported 480 expenses · 2 to check · skipped 20 rows it couldn't read", ImportResult(480, skipped = 20, toReview = 2).message)
+        assertEquals("Nothing new in that file", ImportResult(0).message)
+    }
+
+    @Test
     fun read_givesAFileFromBeforeRatesNoRate() {
         val read = CsvBackup.read("date,amount,currency\n2026-11-01,150,AED\n")!!
         assertEquals("AED", read[0].currency)

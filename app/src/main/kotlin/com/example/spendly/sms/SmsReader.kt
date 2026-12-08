@@ -15,8 +15,21 @@ data class SmsScanResult(
     val importedCount: Int,
     val skippedDuplicates: Int,
     // False when the inbox couldn't be read at all (no permission, or the phone refused)
-    val readable: Boolean = true
-)
+    val readable: Boolean = true,
+    // Bank SMS that couldn't be saved; the rest of the scan carried on
+    val failed: Int = 0,
+    // True when something other than the permission stopped the scan part way
+    val stoppedEarly: Boolean = false
+) {
+    val message: String
+        get() = if (!readable) "Couldn't read SMS. Allow the SMS permission first"
+            else listOfNotNull(
+                if (stoppedEarly) "Stopped early" else "Checked $scannedCount SMS from the last 90 days",
+                "$importedCount added",
+                "$skippedDuplicates already saved",
+                if (failed > 0) "$failed couldn't be saved" else null
+            ).joinToString(" \u00B7 ")
+}
 
 object SmsReader {
     /** How far back "Scan past SMS" looks. */
@@ -32,6 +45,8 @@ object SmsReader {
         var imported = 0
         var duplicates = 0
         var readable = true
+        var failed = 0
+        var stoppedEarly = false
         val since = System.currentTimeMillis() - ScanDays * 24 * 60 * 60 * 1000
         val defaultCurrency = preferences.defaultCurrency
 
@@ -50,42 +65,50 @@ object SmsReader {
             )?.use { cursor ->
                 while (cursor.moveToNext()) {
                     scanned++
-                    val address = cursor.getString(0)
-                    if (!SmsParser.isBankSender(address)) continue
-                    val sender = SmsParser.senderId(address)
-                    val body = cursor.getString(1) ?: continue
-                    val parsed = SmsParser.parse(body) ?: continue
+                    // One SMS that can't be read or saved is counted, and the scan goes on
+                    try {
+                        val address = cursor.getString(0)
+                        if (!SmsParser.isBankSender(address)) continue
+                        val sender = SmsParser.senderId(address)
+                        val body = cursor.getString(1) ?: continue
+                        val parsed = SmsParser.parse(body) ?: continue
 
-                    // The time the bank sent it, which is what the receiver sees as it arrives
-                    val received = cursor.getLong(2)
-                    val sentTimeKnown = cursor.getLong(3) > 0
-                    val sent = if (sentTimeKnown) cursor.getLong(3) else received
-                    val sentAt = Instant.ofEpochMilli(sent).atZone(ZoneId.systemDefault()).toLocalDateTime()
-                    val key = SmsParser.smsKey(sent, body)
+                        // The time the bank sent it, which is what the receiver sees as it arrives
+                        val received = cursor.getLong(2)
+                        val sentTimeKnown = cursor.getLong(3) > 0
+                        val sent = if (sentTimeKnown) cursor.getLong(3) else received
+                        val sentAt = Instant.ofEpochMilli(sent).atZone(ZoneId.systemDefault()).toLocalDateTime()
+                        val key = SmsParser.smsKey(sent, body)
 
-                    val saved = !repository.isSmsRecorded(key, parsed.merchant, parsed.amount, sentAt.toLocalDate(), sentTimeKnown) &&
-                        repository.addSms(
-                            parsed.toTransaction(
-                                autoSave = true,
-                                date = sentAt.toLocalDate(),
-                                time = sentAt.toLocalTime().withNano(0),
-                                smsKey = key,
-                                defaultCurrency = defaultCurrency,
-                                learnedCategory = preferences.learnedCategory(parsed.merchant),
-                                rate = fx.rate(parsed.currency, defaultCurrency),
-                                sender = sender,
-                                trustedSender = preferences.isTrustedSender(sender)
-                            )
-                        ) != null
-                    if (saved) imported++ else duplicates++
+                        val saved = !repository.isSmsRecorded(key, parsed.merchant, parsed.amount, sentAt.toLocalDate(), sentTimeKnown) &&
+                            repository.addSms(
+                                parsed.toTransaction(
+                                    autoSave = true,
+                                    date = sentAt.toLocalDate(),
+                                    time = sentAt.toLocalTime().withNano(0),
+                                    smsKey = key,
+                                    defaultCurrency = defaultCurrency,
+                                    learnedCategory = preferences.learnedCategory(parsed.merchant),
+                                    rate = fx.rate(parsed.currency, defaultCurrency),
+                                    sender = sender,
+                                    trustedSender = preferences.isTrustedSender(sender)
+                                )
+                            ) != null
+                        if (saved) imported++ else duplicates++
+                    } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        failed++
+                    }
                 }
             } ?: run { readable = false }
+        } catch (e: SecurityException) {
+            readable = false
         } catch (e: Exception) {
             // A scan stopped because the screen went away isn't a failed one
             if (e is kotlinx.coroutines.CancellationException) throw e
-            readable = false
+            stoppedEarly = true
         }
 
-        SmsScanResult(scanned, imported, duplicates, readable)
+        SmsScanResult(scanned, imported, duplicates, readable, failed, stoppedEarly)
     }
 }
