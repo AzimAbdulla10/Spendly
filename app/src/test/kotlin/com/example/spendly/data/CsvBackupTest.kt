@@ -85,6 +85,93 @@ class CsvBackupTest {
     }
 
     @Test
+    fun newOnes_keepsIdenticalExpensesFromTheSameFile() {
+        // Two teas backdated to one day have no time, so nothing tells them apart
+        val tea = Transaction(amount = 50.0, currency = "INR", merchant = "", category = Category.FOOD, date = LocalDate.of(2026, 11, 2), item = "Tea")
+        val read = CsvBackup.read(CsvBackup.write(listOf(tea, tea)))!!
+
+        assertEquals(2, CsvBackup.newOnes(read, stored = emptyList()).size)
+    }
+
+    @Test
+    fun newOnes_addsOnlyWhatTheFileHasBeyondThePhone() {
+        val tea = Transaction(amount = 50.0, currency = "INR", merchant = "", category = Category.FOOD, date = LocalDate.of(2026, 11, 2), item = "Tea")
+        val read = CsvBackup.read(CsvBackup.write(listOf(tea, tea)))!!
+
+        assertEquals(1, CsvBackup.newOnes(read, stored = listOf(tea.copy(id = 3))).size)
+        assertEquals(0, CsvBackup.newOnes(read, stored = listOf(tea.copy(id = 3), tea.copy(id = 4))).size)
+    }
+
+    @Test
+    fun newOnes_tellsTheSameAmountInTwoCurrenciesApart() {
+        val lunch = Transaction(amount = 100.0, currency = "INR", merchant = "", category = Category.FOOD, date = LocalDate.of(2026, 11, 2), item = "Lunch")
+        val abroad = lunch.copy(currency = "AED")
+
+        assertEquals(listOf(abroad), CsvBackup.newOnes(listOf(abroad), stored = listOf(lunch)))
+    }
+
+    @Test
+    fun newOnes_skipsAnSmsAlreadyRecorded() {
+        val sms = expenses[1].copy(id = 0, smsKey = "1762240000000:Debited Rs 140")
+        val edited = sms.copy(id = 5, amount = 150.0)
+
+        assertEquals(emptyList<Transaction>(), CsvBackup.newOnes(listOf(sms), stored = listOf(edited)))
+    }
+
+    @Test
+    fun writeThenRead_keepsTheSmsKey() {
+        val sms = expenses[1].copy(id = 0, smsKey = "1762240000000:Debited Rs 140")
+        assertEquals(listOf(sms), CsvBackup.read(CsvBackup.write(listOf(sms))))
+    }
+
+    @Test
+    fun read_skipsAmountsThatAreNotARealNumber() {
+        val csv = "date,amount\n2026-11-01,Infinity\n2026-11-01,1e999\n2026-11-01,NaN\n2026-11-01,1e15\n2026-11-01,120\n"
+        assertEquals(listOf(120.0), CsvBackup.read(csv)!!.map { it.amount })
+    }
+
+    @Test
+    fun read_dropsAShareOrRateThatIsNotARealNumber() {
+        val read = CsvBackup.read("date,amount,currency,my_share,rate,rate_currency\n2026-11-01,150,AED,NaN,Infinity,INR\n")!!
+        assertNull(read[0].myShare)
+        assertNull(read[0].rate)
+    }
+
+    @Test
+    fun read_acceptsOnlyCurrenciesTheAppKnows() {
+        val csv = "date,amount,currency,status\n2026-11-01,150,aed,CONFIRMED\n2026-11-01,150,../x,CONFIRMED\n2026-11-01,150,,CONFIRMED\n"
+        val read = CsvBackup.read(csv, displayCurrency = "USD")!!
+
+        assertEquals("AED", read[0].currency)
+        assertEquals(TransactionStatus.CONFIRMED, read[0].status)
+        // An unknown code is put in the display currency and left for the user to check
+        assertEquals("USD", read[1].currency)
+        assertEquals(TransactionStatus.NEEDS_REVIEW, read[1].status)
+        // Files from before currencies were kept are in rupees
+        assertEquals("INR", read[2].currency)
+    }
+
+    @Test
+    fun read_dropsARateForAnUnknownCurrencyOrSource() {
+        val read = CsvBackup.read("date,amount,currency,rate,rate_currency,rate_source\n2026-11-01,150,AED,22.9,../x,FETCHED\n2026-11-01,150,AED,22.9,INR,BOGUS\n")!!
+
+        assertNull(read[0].rate)
+        assertNull(read[0].rateCurrency)
+        assertEquals(RateSource.NONE, read[0].rateSource)
+        assertEquals(22.9, read[1].rate!!, 0.0)
+        assertEquals(RateSource.NONE, read[1].rateSource)
+    }
+
+    @Test
+    fun write_keepsTextFromRunningAsASpreadsheetFormula() {
+        val risky = expenses[0].copy(id = 0, item = "=HYPERLINK(\"x\")", merchant = "@SUM(A1)", notes = "+1 -2")
+        val cells = CsvBackup.write(listOf(risky)).lines()[1].split(",")
+
+        assert(cells.none { it.startsWith("=") || it.startsWith("@") || it.startsWith("+") || it.startsWith("\"=") })
+        assertEquals(listOf(risky), CsvBackup.read(CsvBackup.write(listOf(risky))))
+    }
+
+    @Test
     fun read_givesAFileFromBeforeRatesNoRate() {
         val read = CsvBackup.read("date,amount,currency\n2026-11-01,150,AED\n")!!
         assertEquals("AED", read[0].currency)

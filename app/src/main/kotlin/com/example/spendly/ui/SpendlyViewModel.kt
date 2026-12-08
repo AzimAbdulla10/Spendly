@@ -325,9 +325,8 @@ class SpendlyViewModel(
             val count = withContext(Dispatchers.IO) {
                 runCatching {
                     val text = context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
-                    val read = CsvBackup.read(text) ?: return@runCatching null
-                    val have = repository.getAllStored().mapTo(HashSet()) { CsvBackup.sameExpenseKey(it) }
-                    val fresh = read.filter { have.add(CsvBackup.sameExpenseKey(it)) }
+                    val read = CsvBackup.read(text, preferences.defaultCurrency) ?: return@runCatching null
+                    val fresh = CsvBackup.newOnes(read, repository.getAllStored())
                     repository.insertAll(fresh)
                     syncRates()
                     fresh.size
