@@ -22,6 +22,31 @@ Each agent re-checked its own findings against the code. On top of that, the coo
 
 ---
 
+## Status: all fixed (2026-12-08)
+
+Every finding below was fixed on `main`, batch by batch in the suggested order, with unit tests where the logic allows and a check on the emulator.
+
+| Findings | Commits |
+|---|---|
+| H4, H5, M10, the contrast part of M11 | 7f2bcfd |
+| M1 to M5, M9, the state part of H8 | 339cbdd |
+| M6, M7, M8, L2, L6 | 20503d5 |
+| C1, H1, H2, H3, H6, the announcement part of H8, M12, L7 to L11 | 168151f, 5644374, 1c6f46d, 6d98352 |
+| H7, H9, M14, M15, the rest of M11 | 35e71ab, fd69be0 |
+| M13 | 5441713 |
+| L1, L3, L4, L5 | e6bb286, 96fbd85 |
+| Both Info items | 73ea587 |
+
+What these fixes didn't fully cover:
+
+- **TalkBack:** checked with accessibility-tree dumps on the emulator, not a live TalkBack session.
+- **M15:** the small icon buttons (month arrows, Settings, close, back, clear search) keep their size. Compose stretches a tap area to 48dp when nothing else is under the finger, which holds for these, but a near-miss was only tested on the row pills (H9), where it didn't hold and was fixed. Keypad keys on short phones stay at 36dp so Add expense fits one screen.
+- **M13:** a widget under 150dp tall still shows the split bar without names. At full transparency every style keeps a 45% backing, which helps a lot but doesn't reach 4.5:1 over a very bright wallpaper.
+- **L5:** a failure partway through writing can still damage the file. Android's file picker offers no safe replace.
+- **Info, widget settings:** Done now always redraws the widgets. The Android 8 to 11 placement path it covers couldn't be reproduced on the API 36 emulator.
+
+---
+
 ## Critical
 
 ### C1. Add expense: the amount being typed can't be read by TalkBack (A)
