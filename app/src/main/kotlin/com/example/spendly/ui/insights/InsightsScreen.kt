@@ -83,6 +83,7 @@ import com.example.spendly.ui.theme.tint
 import com.example.spendly.ui.theme.Emerald
 import com.example.spendly.ui.theme.rankShade
 import com.example.spendly.ui.theme.quiet
+import com.example.spendly.ui.theme.restingBar
 import androidx.compose.runtime.LaunchedEffect
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -465,7 +466,7 @@ fun InsightsScreen(
                                 val fraction = (amt / maxTrendVal).toFloat().coerceIn(0f, 1f)
                                 val barShape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)
                                 val barColor by animateColorAsState(
-                                    if (isPicked) tile.primary else tile.textMuted.copy(alpha = 0.45f),
+                                    if (isPicked) tile.primary else tile.restingBar,
                                     animationSpec = Motion.move(Motion.Short),
                                     label = "trendBar"
                                 )

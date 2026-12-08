@@ -65,6 +65,7 @@ import com.example.spendly.ui.components.TintedTile
 import com.example.spendly.ui.theme.tint
 import com.example.spendly.ui.theme.Emerald
 import com.example.spendly.ui.theme.quiet
+import com.example.spendly.ui.theme.OnTintSafe
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -220,7 +221,6 @@ fun CalendarScreen(
                             }
                             val levelOf = heatLevels(dayTotals.values)
                             val ramp = heatRamp(tile.primary, tile.textPrimary)
-                            val tileBackground = colors.tint(Emerald).background
 
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 for (week in 0 until (totalCells / 7)) {
@@ -256,7 +256,7 @@ fun CalendarScreen(
                                                         fontWeight = if (isSelected || date == today) FontWeight.Medium else FontWeight.Normal,
                                                         // The two strongest steps are bright, so their number goes dark
                                                         color = when {
-                                                            level >= 3 -> tileBackground
+                                                            level >= 3 -> OnTintSafe
                                                             date > today -> tile.textMuted
                                                             else -> tile.textPrimary
                                                         },

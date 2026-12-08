@@ -65,7 +65,7 @@ val LightSpendlyColors = SpendlyThemeColors(
     divider = StitchLightDivider,
     textPrimary = StitchLightOnSurface,
     textSecondary = StitchLightOnSurfaceVariant,
-    textMuted = Color(0xFF8A909C),
+    textMuted = Color(0xFF656B77),
     primary = StitchLightPrimary,
     primaryContainer = StitchLightPrimaryContainer,
     onPrimary = StitchLightOnPrimary,
@@ -77,7 +77,7 @@ val LightSpendlyColors = SpendlyThemeColors(
     errorContainer = StitchLightErrorContainer,
     dockBackground = StitchLightDockBackground,
     dockBorder = Color(0xFFE2E4EA),
-    dockContent = Color(0xFF7D828B),
+    dockContent = Color(0xFF6B7079),
     dockContentSelected = Color(0xFF14161A),
     dockPill = Color(0xFFECEEF3),
     dockAction = TintSafe,
@@ -115,7 +115,7 @@ val DarkSpendlyColors = SpendlyThemeColors(
     errorContainer = StitchDarkErrorContainer,
     dockBackground = StitchDarkDockBackground,
     dockBorder = Color(0xFF2A2A2F),
-    dockContent = Color(0xFF8A8F98),
+    dockContent = Color(0xFF868B94),
     dockContentSelected = Color(0xFFF4F4F5),
     dockPill = Color(0xFF2E2E33),
     dockAction = TintSafe,
@@ -166,6 +166,13 @@ val SpendlyThemeColors.quiet: TileTint
 fun rankShade(rank: Int, count: Int): Color =
     Emerald.copy(alpha = if (count <= 1) 1f else 1f - 0.65f * rank / (count - 1))
 
+/** Text in a hue on its own tile: the hue itself in the dark themes, a darker shade in light so it stays readable. */
+fun SpendlyThemeColors.textHue(tint: TileTint): Color = if (isDark) tint.accent else tint.secondary
+
+/** Chart bars that aren't selected: quiet, but still clear of the tile. */
+val SpendlyThemeColors.restingBar: Color
+    get() = textSecondary.copy(alpha = if (isDark) 0.6f else 0.75f)
+
 /** These colours as seen inside a tinted tile: secondary text, tracks, dividers and the accent follow the tint. */
 fun SpendlyThemeColors.inTile(tint: TileTint) = copy(
     cardBackground = tint.background,
@@ -174,7 +181,7 @@ fun SpendlyThemeColors.inTile(tint: TileTint) = copy(
     containerHigh = tint.track,
     divider = lerp(tint.background, tint.track, 0.6f),
     textSecondary = tint.secondary,
-    textMuted = tint.secondary.copy(alpha = 0.7f),
+    textMuted = tint.secondary.copy(alpha = if (isDark) 0.7f else 0.8f),
     primary = tint.accent,
     primaryContainer = tint.track
 )

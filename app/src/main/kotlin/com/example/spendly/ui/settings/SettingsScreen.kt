@@ -85,6 +85,8 @@ import com.example.spendly.ui.theme.ChevronRight
 import com.example.spendly.ui.theme.SpaceGroteskFontFamily
 import com.example.spendly.ui.theme.SpendlyTheme
 import com.example.spendly.ui.theme.tint
+import com.example.spendly.ui.theme.Emerald
+import com.example.spendly.ui.theme.textHue
 import android.content.Intent
 import androidx.compose.material.icons.filled.Home
 import com.example.spendly.widget.WidgetSettingsActivity
@@ -693,7 +695,7 @@ fun SettingsScreen(
                                 Text(
                                     text = scanResultMessage!!,
                                     fontSize = 11.sp,
-                                    color = colors.secondary,
+                                    color = colors.textHue(colors.tint(Emerald)),
                                     fontWeight = FontWeight.Medium
                                 )
                             }

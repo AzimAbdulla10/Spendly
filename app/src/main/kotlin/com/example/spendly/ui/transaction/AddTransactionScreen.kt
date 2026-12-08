@@ -115,6 +115,7 @@ import com.example.spendly.ui.theme.Motion
 import com.example.spendly.ui.theme.tint
 import com.example.spendly.ui.theme.OnTintSafe
 import com.example.spendly.ui.theme.TintSafe
+import com.example.spendly.ui.theme.textHue
 import androidx.compose.ui.graphics.lerp
 
 /**
@@ -147,7 +148,7 @@ fun AddTransactionScreen(
         background = if (theme.isDark) lerp(theme.background, TintSafe, 0.1f) else lerp(Color.White, TintSafe, 0.12f),
         container = if (theme.isDark) lerp(theme.background, TintSafe, 0.17f) else Color.White,
         textSecondary = moneyTint.secondary,
-        textMuted = moneyTint.secondary.copy(alpha = 0.7f),
+        textMuted = moneyTint.secondary.copy(alpha = if (theme.isDark) 0.7f else 0.8f),
         primary = TintSafe,
         onPrimary = OnTintSafe
     )
@@ -172,7 +173,7 @@ fun AddTransactionScreen(
         }
     }
     val categoryAccent by animateColorAsState(
-        theme.tint(stitchCategoryColors[selectedCategory] ?: theme.textMuted).accent,
+        theme.textHue(theme.tint(stitchCategoryColors[selectedCategory] ?: theme.textMuted)),
         animationSpec = Motion.move(Motion.Short),
         label = "categoryAccent"
     )
@@ -351,7 +352,7 @@ fun AddTransactionScreen(
                             Text(
                                 text = "Item, e.g. Masala dosa",
                                 fontSize = 14.sp,
-                                color = colors.textSecondary.copy(alpha = 0.6f)
+                                color = colors.textSecondary.copy(alpha = if (theme.isDark) 0.6f else 0.85f)
                             )
                         }
                         innerTextField()
@@ -575,7 +576,7 @@ fun AddTransactionScreen(
                                 text = cat.shortName,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = if (isSelected) catTint.accent else colors.textSecondary,
+                                color = if (isSelected) theme.textHue(catTint) else colors.textSecondary,
                                 maxLines = 1
                             )
                         }
