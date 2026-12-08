@@ -22,7 +22,9 @@ class SmsReceiver : BroadcastReceiver() {
 
         val messages = Telephony.Sms.Intents.getMessagesFromIntent(intent)?.takeIf { it.isNotEmpty() } ?: return
         val first = messages.first()
-        if (!SmsParser.isBankSender(first.originatingAddress)) return
+        val address = first.originatingAddress
+        if (!SmsParser.isBankSender(address)) return
+        val sender = SmsParser.senderId(address!!)
 
         val fullBody = messages.joinToString("") { it.displayMessageBody ?: "" }
         val parsed = SmsParser.parse(fullBody) ?: return
@@ -37,14 +39,16 @@ class SmsReceiver : BroadcastReceiver() {
             smsKey = key,
             defaultCurrency = app.preferences.defaultCurrency,
             learnedCategory = app.preferences.learnedCategory(parsed.merchant),
-            rate = app.rates.fx.value.rate(parsed.currency)
+            rate = app.rates.fx.value.rate(parsed.currency),
+            sender = sender,
+            trustedSender = app.preferences.isTrustedSender(sender)
         )
 
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 if (!app.repository.isSmsRecorded(key, transaction.merchant, transaction.amount, transaction.date)) {
-                    val id = app.repository.addTransaction(transaction)
+                    val id = app.repository.addSms(transaction) ?: return@launch
                     SmsNotifier.notifyNewExpense(app, transaction.copy(id = id), app.preferences.defaultCurrency)
                     app.syncRates()
                 }

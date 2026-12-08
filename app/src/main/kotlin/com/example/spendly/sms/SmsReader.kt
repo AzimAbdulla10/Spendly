@@ -50,20 +50,21 @@ object SmsReader {
             )?.use { cursor ->
                 while (cursor.moveToNext()) {
                     scanned++
-                    if (!SmsParser.isBankSender(cursor.getString(0))) continue
+                    val address = cursor.getString(0)
+                    if (!SmsParser.isBankSender(address)) continue
+                    val sender = SmsParser.senderId(address)
                     val body = cursor.getString(1) ?: continue
                     val parsed = SmsParser.parse(body) ?: continue
 
                     // The time the bank sent it, which is what the receiver sees as it arrives
                     val received = cursor.getLong(2)
-                    val sent = cursor.getLong(3).takeIf { it > 0 } ?: received
+                    val sentTimeKnown = cursor.getLong(3) > 0
+                    val sent = if (sentTimeKnown) cursor.getLong(3) else received
                     val sentAt = Instant.ofEpochMilli(sent).atZone(ZoneId.systemDefault()).toLocalDateTime()
                     val key = SmsParser.smsKey(sent, body)
 
-                    if (repository.isSmsRecorded(key, parsed.merchant, parsed.amount, sentAt.toLocalDate())) {
-                        duplicates++
-                    } else {
-                        repository.addTransaction(
+                    val saved = !repository.isSmsRecorded(key, parsed.merchant, parsed.amount, sentAt.toLocalDate(), sentTimeKnown) &&
+                        repository.addSms(
                             parsed.toTransaction(
                                 autoSave = true,
                                 date = sentAt.toLocalDate(),
@@ -71,14 +72,17 @@ object SmsReader {
                                 smsKey = key,
                                 defaultCurrency = defaultCurrency,
                                 learnedCategory = preferences.learnedCategory(parsed.merchant),
-                                rate = fx.rate(parsed.currency, defaultCurrency)
+                                rate = fx.rate(parsed.currency, defaultCurrency),
+                                sender = sender,
+                                trustedSender = preferences.isTrustedSender(sender)
                             )
-                        )
-                        imported++
-                    }
+                        ) != null
+                    if (saved) imported++ else duplicates++
                 }
             } ?: run { readable = false }
         } catch (e: Exception) {
+            // A scan stopped because the screen went away isn't a failed one
+            if (e is kotlinx.coroutines.CancellationException) throw e
             readable = false
         }
 

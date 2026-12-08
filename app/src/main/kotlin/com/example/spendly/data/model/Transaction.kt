@@ -2,11 +2,13 @@ package com.example.spendly.data.model
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import java.time.LocalDate
 import java.time.LocalTime
 
-@Entity(tableName = "transactions")
+// One SMS is one expense: the unique smsKey makes a second insert of it do nothing
+@Entity(tableName = "transactions", indices = [Index(value = ["smsKey"], unique = true)])
 data class Transaction(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val amount: Double,
@@ -35,7 +37,10 @@ data class Transaction(
     val rate: Double? = null,
     val rateCurrency: String? = null,
     // Where that rate came from: see RateSource
-    @ColumnInfo(defaultValue = "NONE") val rateSource: String = "NONE"
+    @ColumnInfo(defaultValue = "NONE") val rateSource: String = "NONE",
+    // The bank's sender ID for an SMS expense ("HDFCBK"), so confirming it trusts that sender;
+    // null for manual expenses and SMS imports before v8
+    val sender: String? = null
 )
 
 /**

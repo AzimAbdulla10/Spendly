@@ -26,8 +26,11 @@ class SpendlyPreferences(context: Context) {
 
     // Monthly spending target in the default currency; 0 means none is set
     var monthlyBudget: Double
-        get() = prefs.getFloat(KEY_MONTHLY_BUDGET, 0f).toDouble()
-        set(value) = prefs.edit().putFloat(KEY_MONTHLY_BUDGET, value.toFloat()).apply()
+        // Kept as text: a float rounds budgets past about 16 million (a yen budget, say).
+        // Versions before v8 kept a float under the old key
+        get() = prefs.getString(KEY_MONTHLY_BUDGET_TEXT, null)?.toDoubleOrNull()
+            ?: runCatching { prefs.getFloat(KEY_MONTHLY_BUDGET, 0f).toDouble() }.getOrDefault(0.0)
+        set(value) = prefs.edit().putString(KEY_MONTHLY_BUDGET_TEXT, value.toString()).remove(KEY_MONTHLY_BUDGET).apply()
 
     // The category the user last gave a payee, so its next SMS expense arrives already sorted
     fun learnedCategory(merchant: String): Category? =
@@ -38,6 +41,14 @@ class SpendlyPreferences(context: Context) {
         val name = merchant.trim().lowercase()
         if (name.isEmpty() || name == "unknown merchant") return
         prefs.edit().putString(KEY_MERCHANT_CATEGORY + name, category.name).apply()
+    }
+
+    /** A bank sender the user has confirmed an expense from, so its SMS are saved without review. */
+    fun isTrustedSender(sender: String): Boolean = prefs.getBoolean(KEY_TRUSTED_SENDER + sender, false)
+
+    fun trustSenders(senders: Collection<String>) {
+        if (senders.isEmpty()) return
+        prefs.edit().apply { senders.forEach { putBoolean(KEY_TRUSTED_SENDER + it, true) } }.apply()
     }
 
     // Home screen widgets, shared by every Spendly widget
@@ -72,7 +83,9 @@ class SpendlyPreferences(context: Context) {
         private const val KEY_SMS_AUTO_SAVE = "key_sms_auto_save"
         private const val KEY_THEME_MODE = "key_theme_mode"
         private const val KEY_MONTHLY_BUDGET = "key_monthly_budget"
+        private const val KEY_MONTHLY_BUDGET_TEXT = "key_monthly_budget_text"
         private const val KEY_MERCHANT_CATEGORY = "merchant_category_"
+        private const val KEY_TRUSTED_SENDER = "trusted_sender_"
         private const val KEY_WIDGET_LIGHT = "key_widget_light"
         private const val KEY_WIDGET_TRANSPARENCY = "key_widget_transparency"
         private const val KEY_WIDGET_HIDE_AMOUNTS = "key_widget_hide_amounts"

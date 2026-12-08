@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.combine
 import java.time.YearMonth
 import android.net.Uri
 import com.example.spendly.data.CsvBackup
+import com.example.spendly.data.readAtMost
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -210,6 +211,7 @@ class SpendlyViewModel(
     /** Saving an expense confirms it, and teaches Spendly that payee's category for next time. */
     fun updateTransaction(transaction: Transaction, manualRate: Double? = null) {
         preferences.learnCategory(transaction.merchant, transaction.category)
+        transaction.sender?.let { preferences.trustSenders(listOf(it)) }
         viewModelScope.launch {
             repository.updateTransaction(withRate(transaction, manualRate, repository.getStored(transaction.id)))
             syncRates()
@@ -253,7 +255,11 @@ class SpendlyViewModel(
     }
 
     fun confirmTransaction(id: Long) {
-        viewModelScope.launch { repository.confirm(id) }
+        viewModelScope.launch {
+            // Confirming an SMS expense trusts its bank, so its next SMS need no review
+            repository.getStored(id)?.sender?.let { preferences.trustSenders(listOf(it)) }
+            repository.confirm(id)
+        }
     }
 
     /** The money for an owed expense has come back. */
@@ -262,7 +268,10 @@ class SpendlyViewModel(
     }
 
     fun confirmAllReviews() {
-        viewModelScope.launch { repository.confirmAll() }
+        viewModelScope.launch {
+            preferences.trustSenders(repository.sendersToReview())
+            repository.confirmAll()
+        }
     }
 
     fun setSelectedMonth(month: YearMonth) {
@@ -313,7 +322,7 @@ class SpendlyViewModel(
                     val all = repository.getAllStored()
                     context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(CsvBackup.write(all).toByteArray()) }
                     all.size
-                }.getOrNull()
+                }.rethrowCancellation().getOrNull()
             }
             onDone(count)
         }
@@ -324,14 +333,15 @@ class SpendlyViewModel(
         viewModelScope.launch {
             val count = withContext(Dispatchers.IO) {
                 runCatching {
-                    val text = context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
-                    val read = CsvBackup.read(text) ?: return@runCatching null
-                    val have = repository.getAllStored().mapTo(HashSet()) { CsvBackup.sameExpenseKey(it) }
-                    val fresh = read.filter { have.add(CsvBackup.sameExpenseKey(it)) }
+                    // 10 MB is about 100,000 expenses; a bigger file is refused rather than read into memory
+                    val text = context.contentResolver.openInputStream(uri)!!.use { it.readAtMost(10 * 1024 * 1024) }
+                        ?.decodeToString() ?: return@runCatching null
+                    val read = CsvBackup.read(text, preferences.defaultCurrency) ?: return@runCatching null
+                    val fresh = CsvBackup.newOnes(read, repository.getAllStored())
                     repository.insertAll(fresh)
                     syncRates()
                     fresh.size
-                }.getOrNull()
+                }.rethrowCancellation().getOrNull()
             }
             onDone(count)
         }
@@ -365,3 +375,7 @@ class SpendlyViewModel(
             }
     }
 }
+
+/** A failure other than the screen going away; cancellation carries on as cancellation. */
+private fun <T> Result<T>.rethrowCancellation(): Result<T> =
+    onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
