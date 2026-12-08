@@ -728,7 +728,7 @@ fun SettingsScreen(
                             SettingsRow(
                                 icon = Icons.Default.FileDownload,
                                 title = "Export expenses",
-                                subtitle = if (expenseCount == 0) "Nothing to export yet" else "Save all $expenseCount as a CSV file",
+                                subtitle = if (expenseCount == 0) "Nothing to export yet" else "Save all $expenseCount as a CSV file, SMS snippets included",
                                 enabled = expenseCount > 0,
                                 onClick = { exportLauncher.launch("spendly-${LocalDate.now()}.csv") }
                             )

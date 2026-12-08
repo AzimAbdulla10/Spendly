@@ -160,8 +160,10 @@ internal class WidgetStyle(
     /** The big figure split so the decimals can be set smaller; blank decimals when amounts are hidden. */
     fun bigAmount(value: Double): Pair<String, String> {
         if (hideAmounts) return "$symbol ••••" to ""
-        val (whole, cents) = String.format("%,.2f", value).split(".").let { it[0] to it.getOrElse(1) { "00" } }
-        return "$symbol$whole" to ".$cents"
+        // Split on the phone's own decimal mark: "1.234,50" in German is 1,234 and 50 cents
+        val point = java.text.DecimalFormatSymbols.getInstance().decimalSeparator
+        val text = String.format("%,.2f", value)
+        return "$symbol${text.substringBeforeLast(point)}" to "$point${text.substringAfterLast(point, "00")}"
     }
 }
 

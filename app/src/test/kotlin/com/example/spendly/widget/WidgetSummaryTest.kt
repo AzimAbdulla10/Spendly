@@ -98,6 +98,19 @@ class WidgetSummaryTest {
     }
 
     @Test
+    fun bigAmount_splitsOnThePhonesOwnDecimalMark() {
+        val before = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.US)
+            assertEquals("₹1,234" to ".50", style.bigAmount(1234.5))
+            java.util.Locale.setDefault(java.util.Locale.GERMANY)
+            assertEquals("₹1.234" to ",50", style.bigAmount(1234.5))
+        } finally {
+            java.util.Locale.setDefault(before)
+        }
+    }
+
+    @Test
     fun everyStyle_keepsAWashAtFullTransparency() {
         listOf(WidgetColour.TINTED, WidgetColour.DATA, WidgetColour.FIGURES).forEach { colour ->
             val clear = WidgetStyle(light = false, transparency = 100, colour = colour, hideAmounts = false, symbol = "₹")
