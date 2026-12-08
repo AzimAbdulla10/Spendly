@@ -76,7 +76,10 @@ class WidgetSettingsActivity : ComponentActivity() {
                         prefs = prefs,
                         onBack = { finish() },
                         onDone = {
-                            // Saving the preferences updates every widget (see SpendlyApplication)
+                            // A changed setting already redraws every widget, but Done with nothing changed
+                            // must too: on Android 8 to 11 this screen opens when a widget is placed, and
+                            // Android doesn't draw the new widget after it, so it would wait for the hourly update
+                            (application as SpendlyApplication).refreshWidgets()
                             setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
                             finish()
                         }

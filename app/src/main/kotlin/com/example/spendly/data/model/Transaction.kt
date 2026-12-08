@@ -90,6 +90,7 @@ val Transaction.converted: Double get() = amount * (rate ?: 1.0)
 /** True when the expense is in another currency than the one totals are shown in. */
 val Transaction.isForeign: Boolean get() = rate != null
 
+// Stored by name: rename or remove an entry only with a database migration that rewrites old rows
 enum class Category(val displayName: String, val shortName: String) {
     FOOD("Food & Dining", "Dining"),
     GROCERIES("Groceries", "Groceries"),

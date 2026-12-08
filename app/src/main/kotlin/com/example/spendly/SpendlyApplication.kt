@@ -71,7 +71,7 @@ class SpendlyApplication : Application() {
      * Redraws every widget once a burst of changes settles: a settings change or a slider drag
      * becomes one refresh, not one per saved value.
      */
-    private fun refreshWidgets() {
+    fun refreshWidgets() {
         widgetRefresh?.cancel()
         widgetRefresh = appScope.launch {
             delay(100)
