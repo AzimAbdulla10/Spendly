@@ -106,6 +106,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -257,7 +258,7 @@ fun HomeScreen(
                                 modifier = Modifier
                                     .padding(top = 4.dp)
                                     .clip(CircleShape)
-                                    .clickable(onClick = onSettingsClick)
+                                    .clickable(role = Role.Button, onClick = onSettingsClick)
                                     .background(colors.primary)
                                     .padding(horizontal = 16.dp, vertical = 10.dp)
                             )

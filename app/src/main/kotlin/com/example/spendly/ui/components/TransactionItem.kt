@@ -84,7 +84,8 @@ fun TransactionItem(
         ) {
             Icon(
                 imageVector = transaction.category.getIcon(),
-                contentDescription = transaction.category.displayName,
+                // The caption under the title already names the category
+                contentDescription = null,
                 tint = colors.textSecondary,
                 modifier = Modifier.size(18.dp)
             )

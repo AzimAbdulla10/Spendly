@@ -63,6 +63,9 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 
 enum class ActivityFilter { ALL, REVIEW, OWED }
 
@@ -143,7 +146,7 @@ fun ActivityScreen(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     textStyle = TextStyle(fontFamily = GeistFontFamily, fontSize = 14.sp, color = colors.textPrimary),
                     cursorBrush = SolidColor(colors.primary),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).semantics { contentDescription = "Search expenses" },
                     decorationBox = { field ->
                         if (query.isEmpty()) {
                             Text("Search expenses", fontSize = 14.sp, color = colors.textSecondary)
@@ -247,7 +250,7 @@ fun ActivityScreen(
                                     color = colors.textPrimary,
                                     modifier = Modifier
                                         .clip(CircleShape)
-                                        .clickable(onClick = onConfirmAll)
+                                        .clickable(role = Role.Button, onClick = onConfirmAll)
                                         .background(colors.container)
                                         .padding(horizontal = 14.dp, vertical = 8.dp)
                                 )
@@ -260,7 +263,9 @@ fun ActivityScreen(
                                 modifier = Modifier
                                     .animateItem()
                                     .fillMaxWidth()
-                                    .padding(start = 4.dp, end = 4.dp, top = 12.dp),
+                                    .padding(start = 4.dp, end = 4.dp, top = 12.dp)
+                                    // One heading per day, read with its total: "Today, ₹1,234"
+                                    .semantics(mergeDescendants = true) { heading() },
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {

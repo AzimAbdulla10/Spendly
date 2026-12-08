@@ -72,6 +72,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -388,7 +389,7 @@ fun CalendarScreen(
                                         modifier = Modifier
                                             .padding(top = 12.dp)
                                             .clip(CircleShape)
-                                            .clickable { onAddForDate(selectedDate) }
+                                            .clickable(role = Role.Button) { onAddForDate(selectedDate) }
                                             .background(tile.containerHigh)
                                             .padding(horizontal = 14.dp, vertical = 8.dp)
                                     )
