@@ -344,7 +344,10 @@ class SpendlyViewModel(
             val count = withContext(Dispatchers.IO) {
                 runCatching {
                     val all = repository.getAllStored()
-                    context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(CsvBackup.write(all).toByteArray()) }
+                    // Built in full before the file is opened, since opening it empties it: a failure
+                    // while reading or formatting leaves an existing file as it was
+                    val bytes = CsvBackup.write(all).toByteArray()
+                    context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(bytes) }
                     all.size
                 }.rethrowCancellation().getOrNull()
             }

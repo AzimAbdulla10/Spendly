@@ -63,6 +63,13 @@ data class Fx(val display: String, val perUsd: Map<String, Double>, val updated:
         fun isPlausible(rate: Double, expected: Double?): Boolean =
             rate.isFinite() && rate > 0 && (expected == null || rate in expected / 3..expected * 3)
 
+        /**
+         * The rates in a fetched [table] that can be used: each one checked on its own, so a feed
+         * missing one currency, or with one broken, still brings the rest up to date.
+         */
+        fun usable(table: Map<String, Double>, current: Map<String, Double>): Map<String, Double> =
+            table.filter { (code, value) -> code in supportedCurrencies && isPlausible(value, current[code]) }
+
         /** Rates of 16 Nov 2026, so a first run with no connection still converts sensibly. */
         val Bundled = mapOf(
             "USD" to 1.0, "INR" to 94.1106, "AED" to 3.6725, "EUR" to 0.9073, "GBP" to 0.7569,
@@ -99,13 +106,18 @@ class Rates(context: Context, displayCurrency: String) {
     suspend fun refresh(): Boolean = withContext(Dispatchers.IO) {
         val today = LocalDate.now()
         if (_fx.value.updated == today) return@withContext true
-        val table = latest() ?: return@withContext false
-        if (table.any { (code, value) -> !Fx.isPlausible(value, _fx.value.perUsd[code]) }) return@withContext false
-        val edit = store.edit().putString(KEY_UPDATED, today.toString())
+        val table = Fx.usable(latest().orEmpty(), _fx.value.perUsd)
+        if (table.isEmpty()) return@withContext false
+        // The date moves on only once every currency is today's, so "rates from" never claims more
+        // than it has; a gap is tried again on the next sync
+        val complete = table.keys.containsAll(supportedCurrencies)
+        if (!complete) debugLog("Rates feed gave ${table.size} of ${supportedCurrencies.size} currencies")
+        val edit = store.edit()
+        if (complete) edit.putString(KEY_UPDATED, today.toString())
         table.forEach { (code, value) -> edit.putString(KEY_RATE + code, value.toString()).remove(code) }
         edit.apply()
-        _fx.update { it.copy(perUsd = it.perUsd + table, updated = today) }
-        true
+        _fx.update { it.copy(perUsd = it.perUsd + table, updated = if (complete) today else it.updated) }
+        complete
     }
 
     /** What one [from] was worth in [to] on [date], or null when it can't be fetched now. */
@@ -128,16 +140,19 @@ class Rates(context: Context, displayCurrency: String) {
     /** Whether [date]'s rate was found missing today, so asking again would be wasted. */
     fun isMissing(from: String, to: String, date: LocalDate): Boolean = missingKey(from, to, date) in missingToday
 
+    /** The latest rates per US dollar; the fallback feed fills in what the first one lacks. */
     private fun latest(): Map<String, Double>? {
-        get("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json")
-            ?.optJSONObject("usd")?.let { table(it) { code -> code.lowercase() } }?.let { return it }
-        return get("https://open.er-api.com/v6/latest/USD")?.optJSONObject("rates")?.let { table(it) { code -> code } }
+        val first = get("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json")
+            ?.optJSONObject("usd")?.let { table(it) { code -> code.lowercase() } }.orEmpty()
+        if (first.size == supportedCurrencies.size) return first
+        val second = get("https://open.er-api.com/v6/latest/USD")?.optJSONObject("rates")?.let { table(it) { code -> code } }.orEmpty()
+        return (second + first).takeIf { it.isNotEmpty() }
     }
 
-    private fun table(json: JSONObject, key: (String) -> String): Map<String, Double>? =
+    private fun table(json: JSONObject, key: (String) -> String): Map<String, Double> =
         supportedCurrencies.mapNotNull { code ->
             json.optDouble(key(code)).takeIf { it.isFinite() && it > 0 }?.let { code to it }
-        }.toMap().takeIf { it.size == supportedCurrencies.size }
+        }.toMap()
 
     /** [onMissing] runs when the server answered without the file, as opposed to no connection. */
     private fun get(url: String, onMissing: () -> Unit = {}): JSONObject? = runCatching {
@@ -151,7 +166,14 @@ class Rates(context: Context, displayCurrency: String) {
         } finally {
             connection.disconnect()
         }
-    }.getOrNull()
+    }.onFailure { debugLog("Rates request failed: ${it.javaClass.simpleName}") }.getOrNull()
+
+    private val debuggable = context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+
+    /** For the developer only: release builds log nothing, and nothing here names an expense. */
+    internal fun debugLog(message: String) {
+        if (debuggable) android.util.Log.w("SpendlyRates", message)
+    }
 
     private companion object {
         const val KEY_UPDATED = "updated"

@@ -48,6 +48,7 @@ class SpendlyApplication : Application() {
                 } catch (e: Exception) {
                     // A failed sync is tried again on the next one; the loop has to outlive it
                     if (e is CancellationException) throw e
+                    rates.debugLog("Rate sync failed: ${e.javaClass.simpleName}")
                 }
             }
         }

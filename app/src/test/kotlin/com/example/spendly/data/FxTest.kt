@@ -106,4 +106,10 @@ class FxTest {
         assertTrue(Fx.isPlausible(94.5, expected = null))
         assertFalse(Fx.isPlausible(0.0, expected = null))
     }
+
+    @Test
+    fun usable_keepsTheGoodRatesWhenOneIsBrokenOrUnknown() {
+        val fetched = mapOf("INR" to 94.5, "AED" to 1e40, "EUR" to 0.91, "XYZ" to 2.0)
+        assertEquals(mapOf("INR" to 94.5, "EUR" to 0.91), Fx.usable(fetched, current = Fx.Bundled))
+    }
 }
