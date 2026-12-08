@@ -138,7 +138,7 @@ private fun WidgetSettingsScreen(prefs: SpendlyPreferences, onBack: () -> Unit, 
                     )
                     Text(
                         text = when (colour) {
-                            WidgetColour.TINTED -> "Each widget gets a soft wash of its own colour, even at full transparency"
+                            WidgetColour.TINTED -> "Each widget gets a soft wash of its own colour"
                             WidgetColour.DATA -> "Plain backgrounds, with colour only in the bars, ring and dots"
                             else -> "Plain backgrounds, and each widget's big figure takes its colour"
                         },

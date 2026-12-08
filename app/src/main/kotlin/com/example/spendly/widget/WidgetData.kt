@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
 
 /** What the widgets show, read fresh from the database on every update. */
 internal data class WidgetData(
@@ -47,6 +48,7 @@ internal data class WidgetData(
     val split: List<Pair<Category, Double>>, // this month, largest first
     val week: List<Double>,                 // last 7 days, today last
     val weekLabels: List<String>,
+    val weekDays: List<String>,             // the same days by name, for the spoken summary
     val recent: List<Transaction>,
     val reviewCount: Int,
     val lastWeekTotal: Double,              // the 7 days before those
@@ -134,8 +136,11 @@ internal class WidgetStyle(
     fun category(category: Category): TileTint = base.tint(stitchCategoryColors[category] ?: base.textMuted)
 
     /** A widget's background with the chosen transparency; content stays fully opaque. */
-    // A tinted widget keeps a soft wash even at full transparency, or it would look like the plain styles
-    fun fill(color: Color) = color.copy(alpha = color.alpha * if (tinted) maxOf(opacity, 0.45f) else opacity)
+    // Every widget keeps a soft wash even at full transparency, so its text never sits straight on the wallpaper
+    fun fill(color: Color) = color.copy(alpha = color.alpha * maxOf(opacity, 0.45f))
+
+    /** An amount for the spoken summary, or null when amounts are hidden, so nothing reads out as dots. */
+    fun spoken(value: Double): String? = if (hideAmounts) null else amount(value)
 
     /** An amount in another currency, as paid: "AED 150". */
     fun foreign(code: String, value: Double): String =
@@ -194,6 +199,13 @@ internal suspend fun loadWidget(context: Context): Pair<WidgetData, WidgetStyle>
             .map { it.key to it.value },
         week = days.map { day -> all.filter { it.date == day }.sumOf { it.spend } },
         weekLabels = days.map { it.format(DateTimeFormatter.ofPattern("EEEEE")) },
+        weekDays = days.mapIndexed { i, day ->
+            when (i) {
+                days.lastIndex -> "today"
+                days.lastIndex - 1 -> "yesterday"
+                else -> day.format(DateTimeFormatter.ofPattern("EEEE"))
+            }
+        },
         recent = all.take(3),
         reviewCount = all.count { it.status == TransactionStatus.NEEDS_REVIEW },
         lastWeekTotal = (13 downTo 7).map { today.minusDays(it.toLong()) }
@@ -249,3 +261,69 @@ internal fun openScreen(context: Context, screen: String, category: Category? = 
 
 internal fun openExpense(context: Context, id: Long): Action =
     actionStartActivity(launch(context, "expense/$id").putExtra(SmsNotifier.EXTRA_TRANSACTION_ID, id))
+
+// What TalkBack reads for each widget: one sentence or two instead of scattered fragments.
+// Amounts are left out when "Hide amounts" is on.
+
+internal fun overviewSummary(data: WidgetData, style: WidgetStyle): String {
+    val top = data.split.firstOrNull()
+    val parts = buildList {
+        add("Spendly, ${data.monthName}")
+        if (top == null && data.abroad.isEmpty()) {
+            add("No expenses yet")
+        } else {
+            style.spoken(data.homeTotal)?.let { total ->
+                val also = if (data.abroad.isEmpty()) "" else " plus " +
+                    data.abroad.joinToString(" and ") { (code, own) -> style.foreign(code, own) } +
+                    ", about ${style.amount(data.abroadConverted)}"
+                add("$total spent$also")
+            }
+            if (top != null && data.monthTotal > 0) {
+                add("${top.first.displayName} leads at ${(top.second / data.monthTotal * 100).roundToInt()}%")
+            }
+        }
+    }
+    return parts.joinToString(". ") + "."
+}
+
+internal fun weekSummary(data: WidgetData, style: WidgetStyle): String {
+    val change = if (data.lastWeekTotal > 0) ((data.weekTotal - data.lastWeekTotal) / data.lastWeekTotal * 100).roundToInt() else null
+    val against = when {
+        change == null -> null
+        change > 0 -> "$change% more than last week"
+        change < 0 -> "${-change}% less than last week"
+        else -> "the same as last week"
+    }
+    val peak = data.week.indices.maxByOrNull { data.week[it] }?.takeIf { data.week[it] > 0 }
+    val parts = buildList {
+        add(listOfNotNull("This week", style.spoken(data.weekTotal), against).joinToString(", "))
+        if (peak != null) {
+            val day = data.weekDays[peak].let { if (it == "today" || it == "yesterday") it else "on $it" }
+            add(listOfNotNull("Most $day", style.spoken(data.week[peak])).joinToString(", "))
+        }
+        if (peak != data.week.lastIndex) style.spoken(data.today)?.let { add("Today $it") }
+    }
+    return parts.joinToString(". ") + "."
+}
+
+internal fun todaySummary(data: WidgetData, style: WidgetStyle): String {
+    val today = style.spoken(data.today)
+    val average = style.spoken(data.dailyAverage)
+    val parts = buildList {
+        add(if (today == null) "Today" else "Today, $today spent")
+        if (data.monthCount > 0) {
+            val over = data.today > data.dailyAverage
+            add(
+                when {
+                    average == null -> if (over) "Over your daily average" else "Within your daily average"
+                    over -> "${style.amount(data.today - data.dailyAverage)} over your $average daily average"
+                    else -> "${style.amount(data.dailyAverage - data.today)} left of your $average daily average"
+                }
+            )
+        }
+    }
+    return parts.joinToString(". ") + "."
+}
+
+internal fun recentSummary(data: WidgetData): String =
+    if (data.reviewCount > 0) "Recent expenses, ${data.reviewCount} to review" else "Recent expenses"

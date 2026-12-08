@@ -53,6 +53,8 @@ import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
+import androidx.glance.semantics.contentDescription
+import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
@@ -162,6 +164,8 @@ private fun fitting(preferred: TextUnit, measured: Dp, width: Dp): TextUnit =
 private fun WidgetTile(
     fill: Color,
     onClick: Action?,
+    // What TalkBack reads for the whole widget, instead of its pieces one by one
+    description: String?,
     // Glanceable widgets keep their content together when the launcher gives them extra height
     verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
     content: @Composable ColumnScope.() -> Unit
@@ -178,7 +182,8 @@ private fun WidgetTile(
             .then(corners)
             .background(fill)
             .padding(horizontal = HorizontalPadding, vertical = verticalPadding())
-            .then(if (onClick != null) GlanceModifier.clickable(onClick) else GlanceModifier),
+            .then(if (onClick != null) GlanceModifier.clickable(onClick) else GlanceModifier)
+            .then(if (description != null) GlanceModifier.semantics { contentDescription = description } else GlanceModifier),
         verticalAlignment = verticalAlignment,
         content = content
     )
@@ -231,7 +236,7 @@ private fun OverviewContent(data: WidgetData, style: WidgetStyle) {
     val label = lerp(13.sp, 14.5.sp, room)
     val small = lerp(12.sp, 13.5.sp, room)
 
-    WidgetTile(fill = style.tileFill(tint), onClick = openScreen(context, WidgetLaunch.HOME)) {
+    WidgetTile(fill = style.tileFill(tint), onClick = openScreen(context, WidgetLaunch.HOME), description = overviewSummary(data, style)) {
         Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             Column(modifier = GlanceModifier.defaultWeight()) {
                 Label("${data.monthName} · Spendly", style.label(tint), size = label, weight = FontWeight.Medium)
@@ -367,7 +372,13 @@ private fun WeekContent(data: WidgetData, style: WidgetStyle) {
     val totalSize = lerp(26.sp, 34.sp, room)
     val change = if (data.lastWeekTotal > 0) ((data.weekTotal - data.lastWeekTotal) / data.lastWeekTotal * 100).roundToInt() else null
 
-    WidgetTile(fill = style.tileFill(tint), onClick = openScreen(context, WidgetLaunch.WEEK), verticalAlignment = Alignment.Top) {
+    // Amounts over the bars: as big as the narrowest column allows, up to 12sp
+    val column = (size.width - HorizontalPadding * 2) / 7 - 6.dp
+    val preferred = lerp(11.sp, 12.sp, room)
+    val widestFigure = data.week.filter { it > 0 }.maxOfOrNull { textWidth(context, style.compact(it), preferred) }
+    val figureSize = widestFigure?.let { fitting(preferred, it, column) } ?: preferred
+
+    WidgetTile(fill = style.tileFill(tint), onClick = openScreen(context, WidgetLaunch.WEEK), description = weekSummary(data, style), verticalAlignment = Alignment.Top) {
         Label("This week", style.label(tint), size = lerp(13.sp, 14.5.sp, room))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -414,7 +425,7 @@ private fun WeekContent(data: WidgetData, style: WidgetStyle) {
                     modifier = GlanceModifier.defaultWeight().padding(horizontal = 3.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Label(if (value > 0) style.compact(value) else "", figure, size = 10.sp)
+                    Label(if (value > 0) style.compact(value) else "", figure, size = figureSize)
                     Box(
                         modifier = GlanceModifier
                             .fillMaxWidth()
@@ -449,7 +460,7 @@ private fun RecentContent(data: WidgetData, style: WidgetStyle) {
     val showFooter = size.height >= 150.dp
     val rows = ((size.height - verticalPadding() * 2 - 30.dp - if (showFooter) 28.dp else 0.dp) / 40.dp).toInt().coerceIn(1, 3)
 
-    WidgetTile(fill = style.tileFill(tint), onClick = openScreen(context, WidgetLaunch.ACTIVITY)) {
+    WidgetTile(fill = style.tileFill(tint), onClick = openScreen(context, WidgetLaunch.ACTIVITY), description = recentSummary(data)) {
         Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Label("Recent", style.figure(tint), size = lerp(16.sp, 17.5.sp, room), weight = FontWeight.Medium, modifier = GlanceModifier.defaultWeight())
             if (data.reviewCount > 0) {
@@ -528,7 +539,7 @@ private fun TodayContent(data: WidgetData, style: WidgetStyle) {
     // Rows of today's expenses as fit under the figure, about 20dp each
     val rows = ((size.height - verticalPadding() * 2 - 104.dp) / 20.dp).toInt().coerceIn(0, 3)
 
-    WidgetTile(fill = style.tileFill(tint), onClick = openScreen(context, WidgetLaunch.ACTIVITY), verticalAlignment = Alignment.Top) {
+    WidgetTile(fill = style.tileFill(tint), onClick = openScreen(context, WidgetLaunch.ACTIVITY), description = todaySummary(data, style), verticalAlignment = Alignment.Top) {
         Label("Today", style.label(tint), size = lerp(13.sp, 14.5.sp, room))
         Label(style.amount(data.today), style.figure(tint), size = lerp(24.sp, 30.sp, room), weight = FontWeight.Bold)
         if (data.monthCount > 0) {
@@ -599,7 +610,7 @@ private fun QuickAddContent(data: WidgetData, style: WidgetStyle) {
     // Buttons grow with the height, as far as an equal share of the width allows
     val diameter = minOf(lerp(48.dp, 60.dp, room), width / buttons - 8.dp)
 
-    WidgetTile(fill = style.fill(style.quickFill), onClick = null, verticalAlignment = Alignment.Top) {
+    WidgetTile(fill = style.fill(style.quickFill), onClick = null, description = null, verticalAlignment = Alignment.Top) {
         if (size.height >= 170.dp) {
             // With height to spare, today's spend becomes the big figure the other widgets lead with
             val small = lerp(13.sp, 14.5.sp, room)
@@ -659,7 +670,8 @@ private fun QuickButton(label: String, icon: Int, fill: Color, iconColor: Color,
         ) {
             Image(
                 provider = ImageProvider(icon),
-                contentDescription = label,
+                // The label under the button names it
+                contentDescription = null,
                 modifier = GlanceModifier.size(diameter * 0.46f),
                 colorFilter = ColorFilter.tint(ColorProvider(iconColor))
             )
