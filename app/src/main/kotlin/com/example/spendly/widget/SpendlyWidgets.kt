@@ -15,6 +15,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
@@ -72,7 +73,7 @@ import kotlin.math.roundToInt
 
 /** Redraws every Spendly widget, all at once. */
 suspend fun updateSpendlyWidgets(context: Context) = coroutineScope {
-    widgetTick.value++
+    widgetTick.update { it + 1 }
     listOf(OverviewWidget(), WeekWidget(), RecentWidget(), TodayWidget(), QuickAddWidget())
         .forEach { widget -> launch { widget.updateAll(context) } }
 }

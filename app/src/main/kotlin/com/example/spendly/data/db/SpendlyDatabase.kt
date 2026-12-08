@@ -73,8 +73,9 @@ abstract class SpendlyDatabase : RoomDatabase() {
         @Volatile private var INSTANCE: SpendlyDatabase? = null
 
         fun getDatabase(context: Context): SpendlyDatabase {
+            // Checked again inside the lock: two first callers would otherwise open two databases
             return INSTANCE ?: synchronized(this) {
-                Room.databaseBuilder(context, SpendlyDatabase::class.java, "spendly_database")
+                INSTANCE ?: Room.databaseBuilder(context, SpendlyDatabase::class.java, "spendly_database")
                     .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                     .build()
                     .also { INSTANCE = it }
