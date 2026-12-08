@@ -54,6 +54,9 @@ import androidx.compose.ui.unit.sp
 import com.example.spendly.ui.theme.Motion
 import com.example.spendly.ui.theme.SpendlyTheme
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectableGroup
 
 // =========================================================================
 // Liquid glass primitives (after glisse.kelvinzhang.com)
@@ -219,7 +222,8 @@ fun <T> GlassSegmentedControl(
             .background(colors.containerLow)
             .border(1.dp, glassRimBrush(), CircleShape)
             .padding(3.dp)
-            .selectionPill(bounds[selected], colors.glassSelected),
+            .selectionPill(bounds[selected], colors.glassSelected)
+            .selectableGroup(),
         verticalAlignment = Alignment.CenterVertically
     ) {
         items.forEach { (value, label) ->
@@ -235,7 +239,7 @@ fun <T> GlassSegmentedControl(
                     .onPlaced { bounds[value] = it.boundsInParent() }
                     .glassPress(interaction)
                     .clip(CircleShape)
-                    .clickable(interactionSource = interaction, indication = null) { onSelect(value) }
+                    .selectable(selected = isSel, interactionSource = interaction, indication = null, role = Role.Tab) { onSelect(value) }
                     .padding(horizontal = 12.dp, vertical = 5.dp),
                 contentAlignment = Alignment.Center
             ) {

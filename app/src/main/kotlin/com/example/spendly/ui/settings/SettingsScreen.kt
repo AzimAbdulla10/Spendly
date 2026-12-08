@@ -271,6 +271,7 @@ fun SettingsScreen(
                                         currencyChipList.forEach { (code, label) ->
                                             val isSelected = code == defaultCurrency
                                             Surface(
+                                                selected = isSelected,
                                                 shape = CircleShape,
                                                 color = if (isSelected) colors.primary else colors.containerHigh,
                                                 border = androidx.compose.foundation.BorderStroke(

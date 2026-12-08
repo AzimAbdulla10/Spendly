@@ -41,6 +41,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.DropdownMenuItem
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 
 /**
  * Drops down from a month pill: a year switcher over the twelve months. Months after the
@@ -109,7 +111,7 @@ fun MonthPickerMenu(
                                 .height(40.dp)
                                 .clip(CircleShape)
                                 .background(if (isSelected) colors.primary else Color.Transparent)
-                                .clickable(enabled = !isFuture) { onSelect(option) },
+                                .selectable(selected = isSelected, enabled = !isFuture, role = Role.RadioButton) { onSelect(option) },
                             contentAlignment = Alignment.Center
                         ) {
                             Text(

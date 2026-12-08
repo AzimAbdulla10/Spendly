@@ -39,6 +39,15 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -344,7 +353,7 @@ fun AddTransactionScreen(
                 BasicTextField(
                     value = item,
                     onValueChange = { item = it },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Item" },
                     textStyle = TextStyle(
                         fontFamily = GeistFontFamily,
                         fontSize = 14.sp,
@@ -475,7 +484,12 @@ fun AddTransactionScreen(
                         )
                     }
                     // Digits roll up into place as they're typed
+                    // Read as one figure, and again after each key, rather than digit by digit
                     RollingText(
+                        modifier = Modifier.clearAndSetSemantics {
+                            contentDescription = "Amount, ${amountStr.ifEmpty { "0" }} $currency"
+                            liveRegion = LiveRegionMode.Polite
+                        },
                         text = if (amountStr.isEmpty()) "0" else amountStr,
                         style = LocalTextStyle.current.merge(
                             TextStyle(
@@ -488,6 +502,7 @@ fun AddTransactionScreen(
                         )
                     )
                     if (!amountStr.contains(".")) Text(
+                        modifier = Modifier.clearAndSetSemantics { },
                         text = ".00",
                         fontFamily = SpaceGroteskFontFamily,
                         fontSize = 18.sp,
@@ -528,10 +543,10 @@ fun AddTransactionScreen(
                     )
                 }
 
-                // Every category, 5 per row (two rows for all 10)
+                // Every category, 5 per row (two rows for all 10); one choice, read as "selected"
                 Category.entries.chunked(5).forEach { rowCategories ->
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().selectableGroup(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     rowCategories.forEach { cat ->
@@ -554,9 +569,11 @@ fun AddTransactionScreen(
                                 .weight(1f)
                                 .glassPress(tileInteraction)
                                 .clip(RoundedCornerShape(18.dp))
-                                .clickable(
+                                .selectable(
+                                    selected = isSelected,
                                     interactionSource = tileInteraction,
-                                    indication = LocalIndication.current
+                                    indication = LocalIndication.current,
+                                    role = Role.RadioButton
                                 ) { selectedCategory = cat }
                                 .background(tileFill)
                                 .border(1.dp, tileBorder, RoundedCornerShape(18.dp))
@@ -570,7 +587,7 @@ fun AddTransactionScreen(
                             ) {
                                 Icon(
                                     imageVector = cat.getIcon(),
-                                    contentDescription = cat.displayName,
+                                    contentDescription = null,
                                     tint = if (isSelected) catTint.accent else colors.textSecondary,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -620,7 +637,8 @@ fun AddTransactionScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(lerp(46.dp, 36.dp, tight))
-                                    .glassPress(keyInteraction),
+                                    .glassPress(keyInteraction)
+                                    .semantics { role = Role.Button },
                                 shape = RoundedCornerShape(14.dp),
                                 color = colors.container,
                                 border = BorderStroke(1.dp, colors.border),
@@ -663,6 +681,7 @@ fun AddTransactionScreen(
                                     } else {
                                         Text(
                                             text = key,
+                                            modifier = if (key == ".") Modifier.semantics { contentDescription = "point" } else Modifier,
                                             fontFamily = SpaceGroteskFontFamily,
                                             fontSize = 18.sp,
                                             fontWeight = FontWeight.Medium,
@@ -882,7 +901,7 @@ private fun CurrencySheet(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text("Currency", fontFamily = SpaceGroteskFontFamily, fontSize = 18.sp, fontWeight = FontWeight.Medium, color = colors.textPrimary)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(modifier = Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 supportedCurrencies.forEach { code ->
                     val selected = code == picked
                     Text(
@@ -892,7 +911,7 @@ private fun CurrencySheet(
                         color = if (selected) colors.onPrimary else colors.textPrimary,
                         modifier = Modifier
                             .clip(CircleShape)
-                            .clickable { picked = code }
+                            .selectable(selected = selected, role = Role.RadioButton) { picked = code }
                             .background(if (selected) colors.primary else colors.containerHigh)
                             .padding(horizontal = 14.dp, vertical = 9.dp)
                     )
@@ -926,7 +945,7 @@ private fun CurrencySheet(
                     .fillMaxWidth()
                     .alpha(if (canFinish) 1f else 0.4f)
                     .clip(RoundedCornerShape(16.dp))
-                    .clickable(enabled = canFinish) { onDone(picked, typed.takeIf { foreign }) }
+                    .clickable(enabled = canFinish, role = Role.Button) { onDone(picked, typed.takeIf { foreign }) }
                     .background(colors.primary)
                     .padding(vertical = 14.dp)
             )
@@ -1006,7 +1025,7 @@ private fun WhoIsThisForSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .clickable { onDone(current.settled()) }
+                        .clickable(role = Role.Button) { onDone(current.settled()) }
                         .background(TintSafe)
                         .padding(vertical = 14.dp)
                 )
@@ -1089,7 +1108,7 @@ private fun WhoIsThisForSheet(
                     .fillMaxWidth()
                     .alpha(if (canFinish) 1f else 0.4f)
                     .clip(RoundedCornerShape(16.dp))
-                    .clickable(enabled = canFinish) {
+                    .clickable(enabled = canFinish, role = Role.Button) {
                         onDone(
                             when (choice) {
                                 ShareChoice.JUST_ME -> Sharing()
@@ -1149,15 +1168,16 @@ private fun ShareOption(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onSelect)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
             .background(if (selected) colors.glassSelected else colors.container)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            // The whole option is the control; the radio only shows it
             RadioButton(
                 selected = selected,
-                onClick = onSelect,
+                onClick = null,
                 modifier = Modifier.size(20.dp),
                 colors = RadioButtonDefaults.colors(selectedColor = colors.textPrimary, unselectedColor = colors.textSecondary)
             )

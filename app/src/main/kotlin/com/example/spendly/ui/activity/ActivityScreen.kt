@@ -61,6 +61,8 @@ import com.example.spendly.ui.theme.SpendlyTheme
 import com.example.spendly.ui.theme.quiet
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 
 enum class ActivityFilter { ALL, REVIEW, OWED }
 
@@ -314,7 +316,7 @@ private fun FilterPill(label: String, selected: Boolean, onClick: () -> Unit) {
         color = if (selected) colors.onPrimary else colors.textSecondary,
         modifier = Modifier
             .clip(CircleShape)
-            .clickable(onClick = onClick)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .background(if (selected) colors.primary else colors.container)
             .padding(horizontal = 14.dp, vertical = 8.dp)
     )

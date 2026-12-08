@@ -58,6 +58,8 @@ import com.example.spendly.ui.theme.SpendlyTheme
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 
 enum class StitchNavDestination {
     HOME, ACTIVITY, CALENDAR, INSIGHTS
@@ -265,7 +267,7 @@ private fun DockItem(
         modifier = modifier
             .glassPress(interaction)
             .clip(CircleShape)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .selectable(selected = isSelected, interactionSource = interaction, indication = null, role = Role.Tab, onClick = onClick)
             .padding(vertical = 6.dp, horizontal = 4.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -275,7 +277,8 @@ private fun DockItem(
         ) {
             Icon(
                 imageVector = icon,
-                contentDescription = label,
+                // The label below names the tab
+                contentDescription = null,
                 tint = tint,
                 modifier = Modifier.size(20.dp)
             )
