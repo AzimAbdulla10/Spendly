@@ -1,5 +1,6 @@
 package com.example.spendly.ui.activity
 
+import com.example.spendly.data.sumMoney
 import com.example.spendly.data.model.owedAmount
 import com.example.spendly.data.model.spend
 import androidx.compose.foundation.background
@@ -90,7 +91,7 @@ fun ActivityScreen(
     var query by rememberSaveable { mutableStateOf("") }
     var paidBackOnly by rememberSaveable { mutableStateOf(false) }
     var owedOnly by rememberSaveable { mutableStateOf(initialFilter == ActivityFilter.OWED) }
-    val owedTotal = remember(transactions) { transactions.sumOf { it.owedAmount } }
+    val owedTotal = remember(transactions) { transactions.sumMoney { it.owedAmount } }
     val anyPaidBack = remember(transactions) { transactions.any { it.paidBack } }
 
     val reviewCount = remember(transactions) { transactions.count { it.status == TransactionStatus.NEEDS_REVIEW } }
@@ -282,7 +283,7 @@ fun ActivityScreen(
                                     color = colors.textSecondary
                                 )
                                 Text(
-                                    text = "$currencySymbol${String.format("%,.0f", dayTransactions.sumOf { it.spend })}",
+                                    text = "$currencySymbol${String.format("%,.0f", dayTransactions.sumMoney { it.spend })}",
                                     fontFamily = SpaceGroteskFontFamily,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Medium,

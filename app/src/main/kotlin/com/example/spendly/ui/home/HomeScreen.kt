@@ -1,5 +1,6 @@
 package com.example.spendly.ui.home
 
+import com.example.spendly.data.sumMoney
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.offset
@@ -276,7 +277,7 @@ fun HomeScreen(
             item {
                 // The headline is what was paid in the display currency itself; other currencies
                 // get a line each below. The budget still counts all of it
-                val homeTotal = monthlyTotal - monthAbroad.sumOf { it.converted }
+                val homeTotal = monthlyTotal - monthAbroad.sumMoney { it.converted }
                 val homeCount = transactionCount - monthAbroad.sumOf { it.count }
                 val shownTotal by animateAmountAsState(homeTotal)
                 // A finished month averages over all its days; the current one over the days so far

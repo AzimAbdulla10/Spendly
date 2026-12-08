@@ -1,5 +1,6 @@
 package com.example.spendly.ui
 
+import com.example.spendly.data.sumMoney
 import com.example.spendly.data.model.owedAmount
 import com.example.spendly.data.model.Sharing
 import com.example.spendly.data.model.spend
@@ -108,7 +109,7 @@ class SpendlyViewModel(
 
     // Everything still to come back, whichever month it was spent in
     val owedTotal: StateFlow<Double> = transactions
-        .map { list -> list.sumOf { it.owedAmount } }
+        .map { list -> list.sumMoney { it.owedAmount } }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
@@ -124,7 +125,7 @@ class SpendlyViewModel(
         )
 
     val monthlyTotal: StateFlow<Double> = combine(transactions, _selectedMonth) { list, month ->
-            list.filter { YearMonth.from(it.date) == month }.sumOf { it.spend }
+            list.filter { YearMonth.from(it.date) == month }.sumMoney { it.spend }
         }
         .stateIn(
             scope = viewModelScope,
@@ -136,7 +137,7 @@ class SpendlyViewModel(
     val monthAbroad: StateFlow<List<CurrencySpend>> = combine(transactions, _selectedMonth) { list, month ->
             list.filter { YearMonth.from(it.date) == month && it.isForeign }
                 .groupBy { it.currency }
-                .map { (code, txs) -> CurrencySpend(code, txs.sumOf { it.ownSpend }, txs.sumOf { it.spend }, txs.count { it.spend > 0 }) }
+                .map { (code, txs) -> CurrencySpend(code, txs.sumMoney { it.ownSpend }, txs.sumMoney { it.spend }, txs.count { it.spend > 0 }) }
                 .filter { it.own > 0 }
                 .sortedByDescending { it.converted }
         }
@@ -152,7 +153,7 @@ class SpendlyViewModel(
                 emptyMap()
             } else {
                 inMonth.groupBy { it.category }
-                    .mapValues { (_, txs) -> txs.sumOf { it.spend } }
+                    .mapValues { (_, txs) -> txs.sumMoney { it.spend } }
             }
         }
         .stateIn(
@@ -164,7 +165,7 @@ class SpendlyViewModel(
     val weeklySpending: StateFlow<List<Double>> = combine(transactions, _today) { list, today ->
             (6 downTo 0).map { daysAgo ->
                 val date = today.minusDays(daysAgo.toLong())
-                list.filter { it.date == date }.sumOf { it.spend }
+                list.filter { it.date == date }.sumMoney { it.spend }
             }
         }
         .stateIn(
@@ -251,6 +252,8 @@ class SpendlyViewModel(
     fun deleteTransaction(id: Long) {
         deleting = viewModelScope.launch {
             lastDeleted = repository.getStored(id)
+            // A deleted SMS expense stays deleted when past SMS are scanned again
+            lastDeleted?.smsKey?.let { preferences.dismissSms(it) }
             repository.deleteById(id)
         }
     }
@@ -263,7 +266,10 @@ class SpendlyViewModel(
         val pending = deleting
         viewModelScope.launch {
             pending?.join()
-            lastDeleted?.takeIf { it.id == id }?.let { repository.addTransaction(it) }
+            lastDeleted?.takeIf { it.id == id }?.let { restored ->
+                restored.smsKey?.let { preferences.undismissSms(it) }
+                repository.addTransaction(restored)
+            }
         }
     }
 
@@ -391,6 +397,8 @@ class SpendlyViewModel(
     fun clearAllData() {
         viewModelScope.launch {
             repository.clearAll()
+            // A fresh start: a scan may bring back any SMS, including ones deleted before
+            preferences.clearDismissedSms()
         }
     }
 

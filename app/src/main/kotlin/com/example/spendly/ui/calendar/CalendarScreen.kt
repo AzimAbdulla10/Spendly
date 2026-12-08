@@ -1,5 +1,6 @@
 package com.example.spendly.ui.calendar
 
+import com.example.spendly.data.sumMoney
 import com.example.spendly.data.model.spend
 import com.example.spendly.ui.insights.heatLevels
 import com.example.spendly.ui.insights.heatRamp
@@ -100,9 +101,9 @@ fun CalendarScreen(
     }
 
     val dayTransactions = txByDate[selectedDate] ?: emptyList()
-    val dayTotal = dayTransactions.sumOf { it.spend }
+    val dayTotal = dayTransactions.sumMoney { it.spend }
     val monthTotal = txByDate.filterKeys { it.year == selectedMonth.year && it.month == selectedMonth.month }
-        .values.sumOf { list -> list.sumOf { it.spend } }
+        .values.sumOf { list -> list.sumMoney { it.spend } }
 
     Scaffold(
         modifier = modifier,
@@ -226,7 +227,7 @@ fun CalendarScreen(
                             val totalCells = ((leadingEmpty + daysInMonth + 6) / 7) * 7
                             // Each day is shaded by how its spend ranks in the month, in four steps
                             val dayTotals = (1..daysInMonth).associateWith { day ->
-                                txByDate[month.atDay(day)]?.sumOf { it.spend } ?: 0.0
+                                txByDate[month.atDay(day)]?.sumMoney { it.spend } ?: 0.0
                             }
                             val levelOf = heatLevels(dayTotals.values)
                             val ramp = heatRamp(tile.primary, tile.textPrimary)

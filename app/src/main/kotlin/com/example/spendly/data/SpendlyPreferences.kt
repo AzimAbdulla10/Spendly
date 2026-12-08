@@ -56,6 +56,27 @@ class SpendlyPreferences(context: Context) {
         prefs.edit().apply { senders.forEach { putBoolean(KEY_TRUSTED_SENDER + it, true) } }.apply()
     }
 
+    /**
+     * SMS whose expense the user deleted, so "Scan past SMS" doesn't bring them back. Kept by
+     * key, which is the send time and a hash of the text, never the text itself; keys older than
+     * a scan reaches are dropped as new ones come in.
+     */
+    val dismissedSms: Set<String>
+        get() = prefs.getStringSet(KEY_DISMISSED_SMS, null)?.toSet().orEmpty()
+
+    fun dismissSms(key: String) {
+        val kept = com.example.spendly.sms.SmsReader.stillScannable(dismissedSms + key, System.currentTimeMillis())
+        prefs.edit().putStringSet(KEY_DISMISSED_SMS, kept).apply()
+    }
+
+    fun undismissSms(key: String) {
+        prefs.edit().putStringSet(KEY_DISMISSED_SMS, dismissedSms - key).apply()
+    }
+
+    fun clearDismissedSms() {
+        prefs.edit().remove(KEY_DISMISSED_SMS).apply()
+    }
+
     // Home screen widgets, shared by every Spendly widget
     var widgetLightBackground: Boolean
         get() = prefs.getBoolean(KEY_WIDGET_LIGHT, false)
@@ -92,6 +113,7 @@ class SpendlyPreferences(context: Context) {
         private const val KEY_MONTHLY_BUDGET_TEXT = "key_monthly_budget_text"
         private const val KEY_MERCHANT_CATEGORY = "merchant_category_"
         private const val KEY_TRUSTED_SENDER = "trusted_sender_"
+        private const val KEY_DISMISSED_SMS = "key_dismissed_sms"
         private const val KEY_WIDGET_LIGHT = "key_widget_light"
         private const val KEY_WIDGET_TRANSPARENCY = "key_widget_transparency"
         private const val KEY_WIDGET_HIDE_AMOUNTS = "key_widget_hide_amounts"

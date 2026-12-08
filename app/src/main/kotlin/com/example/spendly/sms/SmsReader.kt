@@ -35,6 +35,17 @@ object SmsReader {
     /** How far back "Scan past SMS" looks. */
     const val ScanDays = 90L
 
+    /** Of the deleted SMS remembered, the ones a scan could still find; older ones can be forgotten. */
+    internal fun stillScannable(keys: Set<String>, now: Long): Set<String> = keys.filterTo(HashSet()) { key ->
+        val sent = key.substringBefore(':').toLongOrNull() ?: return@filterTo false
+        // A day to spare, for a phone that keeps no sent time and dates an SMS by its arrival
+        now - sent <= (ScanDays + 1) * 24 * 60 * 60 * 1000
+    }
+
+    /** Whether the SMS with [key] had its expense deleted, so a scan leaves it out. */
+    internal fun isDismissed(key: String, dismissed: Set<String>): Boolean =
+        dismissed.any { SmsParser.isSameMessage(key, it) }
+
     suspend fun scanInbox(
         context: Context,
         repository: TransactionRepository,
@@ -49,6 +60,7 @@ object SmsReader {
         var stoppedEarly = false
         val since = System.currentTimeMillis() - ScanDays * 24 * 60 * 60 * 1000
         val defaultCurrency = preferences.defaultCurrency
+        val dismissed = preferences.dismissedSms
 
         try {
             context.contentResolver.query(
@@ -79,6 +91,8 @@ object SmsReader {
                         val sent = if (sentTimeKnown) cursor.getLong(3) else received
                         val sentAt = Instant.ofEpochMilli(sent).atZone(ZoneId.systemDefault()).toLocalDateTime()
                         val key = SmsParser.smsKey(sent, body)
+                        // Its expense was deleted, so it stays deleted
+                        if (isDismissed(key, dismissed)) continue
 
                         val saved = !repository.isSmsRecorded(key, parsed.merchant, parsed.amount, sentAt.toLocalDate(), sentTimeKnown) &&
                             repository.addSms(

@@ -93,7 +93,7 @@ app/src/main/kotlin/com/example/spendly/
 │   └── SampleData.kt               # Seed data for previews and initial state
 ├── sms/
 │   ├── SmsParser.kt                # Regex-based parser for bank SMS; records only debits that name an account (a/c, acct, account), so card, wallet and FASTag alerts are skipped. Also `inferCategory` (whole-word keywords, the payee first), `isBankSender` (ordinary phone numbers and a missing sender are ignored), `senderId` ("AD-HDFCBK-S" is HDFCBK) and `smsKey` (sent time + text, unique in the table since DB v8, so one SMS is never recorded twice). The first SMS from a sender goes to review; confirming or editing an SMS expense trusts its sender (`SpendlyPreferences.isTrustedSender`), and later ones from it are saved confirmed
-│   ├── SmsReader.kt                # "Scan past SMS": reads the last 90 days of the inbox
+│   ├── SmsReader.kt                # "Scan past SMS": reads the last 90 days of the inbox, skipping SMS whose expense was deleted (`SpendlyPreferences.dismissedSms`, keys only, pruned past the scan window; Undo and "Delete all" clear them)
 │   └── SmsReceiver.kt              # BroadcastReceiver for incoming SMS debits; does nothing when "Read bank SMS" is off, and never logs a message
 ├── ui/
 │   ├── SpendlyViewModel.kt         # Central ViewModel managing state flows, metrics, & mutations

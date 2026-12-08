@@ -1,5 +1,6 @@
 package com.example.spendly.widget
 
+import com.example.spendly.data.sumMoney
 import com.example.spendly.data.model.spend
 import com.example.spendly.data.model.isForeign
 import com.example.spendly.data.model.ownSpend
@@ -171,10 +172,10 @@ internal suspend fun loadWidget(context: Context): Pair<WidgetData, WidgetStyle>
     val today = LocalDate.now()
     val month = YearMonth.from(today)
     val inMonth = all.filter { YearMonth.from(it.date) == month }
-    val monthTotal = inMonth.sumOf { it.spend }
+    val monthTotal = inMonth.sumMoney { it.spend }
     // As on Home: the big figure is what was paid in the display currency; the rest gets a line
     val (foreign, home) = inMonth.partition { it.isForeign }
-    val homeTotal = home.sumOf { it.spend }
+    val homeTotal = home.sumMoney { it.spend }
     val days = (6 downTo 0).map { today.minusDays(it.toLong()) }
     val data = WidgetData(
         monthName = month.format(DateTimeFormatter.ofPattern("MMMM")),
@@ -183,21 +184,21 @@ internal suspend fun loadWidget(context: Context): Pair<WidgetData, WidgetStyle>
         homeCount = home.count { it.spend > 0 },
         homeDaily = homeTotal / today.dayOfMonth,
         abroad = foreign.groupBy { it.currency }
-            .map { (code, txs) -> Triple(code, txs.sumOf { it.ownSpend }, txs.sumOf { it.spend }) }
+            .map { (code, txs) -> Triple(code, txs.sumMoney { it.ownSpend }, txs.sumMoney { it.spend }) }
             .filter { it.second > 0 }
             .sortedByDescending { it.third }
             .map { it.first to it.second },
-        abroadConverted = foreign.sumOf { it.spend },
+        abroadConverted = foreign.sumMoney { it.spend },
         monthCount = inMonth.count { it.spend > 0 },
         dailyAverage = monthTotal / today.dayOfMonth,
         split = inMonth.groupBy { it.category }
-            .mapValues { (_, txs) -> txs.sumOf { it.spend } }
+            .mapValues { (_, txs) -> txs.sumMoney { it.spend } }
             // A category whose expenses were all paid back has nothing to show, and a month of
             // only those would make the ring's share 0/0
             .filterValues { it > 0 }
             .entries.sortedByDescending { it.value }
             .map { it.key to it.value },
-        week = days.map { day -> all.filter { it.date == day }.sumOf { it.spend } },
+        week = days.map { day -> all.filter { it.date == day }.sumMoney { it.spend } },
         weekLabels = days.map { it.format(DateTimeFormatter.ofPattern("EEEEE")) },
         weekDays = days.mapIndexed { i, day ->
             when (i) {
@@ -209,7 +210,7 @@ internal suspend fun loadWidget(context: Context): Pair<WidgetData, WidgetStyle>
         recent = all.take(3),
         reviewCount = all.count { it.status == TransactionStatus.NEEDS_REVIEW },
         lastWeekTotal = (13 downTo 7).map { today.minusDays(it.toLong()) }
-            .sumOf { day -> all.filter { it.date == day }.sumOf { it.spend } },
+            .sumOf { day -> all.filter { it.date == day }.sumMoney { it.spend } },
         todayList = all.filter { it.date == today }.take(3),
         payees = all.take(10)
             .filter { it.source == TransactionSource.SMS && it.merchant.isNotBlank() && it.merchant != "Unknown Merchant" }

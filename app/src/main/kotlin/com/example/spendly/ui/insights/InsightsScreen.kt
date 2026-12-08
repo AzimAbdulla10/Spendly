@@ -1,5 +1,6 @@
 package com.example.spendly.ui.insights
 
+import com.example.spendly.data.sumMoney
 import com.example.spendly.data.model.spend
 import kotlin.math.roundToInt
 import androidx.compose.foundation.background
@@ -140,7 +141,7 @@ fun InsightsScreen(
         weekLabel(weekOffset, today)
     }
 
-    val periodTotal = periodTransactions.sumOf { it.spend }
+    val periodTotal = periodTransactions.sumMoney { it.spend }
     // A finished month averages over all its days; the current one over the days so far
     val elapsedUnits = when {
         !isMonthlySelected -> 7
@@ -168,7 +169,7 @@ fun InsightsScreen(
                 Triple(
                     ym.format(DateTimeFormatter.ofPattern("MMM")),
                     ym.format(DateTimeFormatter.ofPattern("MMMM yyyy")),
-                    transactions.filter { YearMonth.from(it.date) == ym }.sumOf { it.spend }
+                    transactions.filter { YearMonth.from(it.date) == ym }.sumMoney { it.spend }
                 )
             }
         } else {
@@ -176,7 +177,7 @@ fun InsightsScreen(
                 Triple(
                     date.format(DateTimeFormatter.ofPattern("EEE")),
                     if (date == today) "Today" else date.format(DateTimeFormatter.ofPattern("EEEE, d MMM")),
-                    transactions.filter { it.date == date }.sumOf { it.spend }
+                    transactions.filter { it.date == date }.sumMoney { it.spend }
                 )
             }
         }
@@ -582,7 +583,7 @@ private fun WeekHeatmap(weekStart: LocalDate, transactions: List<Transaction>, h
             (tx.date.toEpochDay() - weekStart.toEpochDay()).toInt() to part
         }
     }
-    val totals = remember(byCell) { byCell.mapValues { (_, txs) -> txs.sumOf { it.spend } } }
+    val totals = remember(byCell) { byCell.mapValues { (_, txs) -> txs.sumMoney { it.spend } } }
     val level = heatLevels(totals.values)
     val ramp = heatRamp(hue, colors.textPrimary)
     val rows = DayParts.size
@@ -797,7 +798,7 @@ private fun HeatPopup(
 ) {
     val colors = SpendlyTheme.colors
     val density = LocalDensity.current
-    val total = expenses.sumOf { it.spend }
+    val total = expenses.sumMoney { it.spend }
     val largest = expenses.filter { it.spend > 0 }.maxByOrNull { it.spend }
     val position = remember(centerX, top, density) {
         object : PopupPositionProvider {
