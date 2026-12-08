@@ -100,6 +100,11 @@ import com.example.spendly.ui.theme.rankShade
 import com.example.spendly.ui.theme.quiet
 import com.example.spendly.ui.theme.restingBar
 import com.example.spendly.ui.components.LocalToday
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.onClick
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -572,7 +577,11 @@ private fun TopCategoryTile(categoryTotals: Map<Category, Double>, modifier: Mod
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
+                .padding(16.dp)
+                // One stop for TalkBack: the ring alone means nothing
+                .clearAndSetSemantics {
+                    contentDescription = top?.let { "${it.key.displayName} leads, ${(share * 100).roundToInt()}% of this month" } ?: "Nothing spent yet"
+                },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
@@ -624,10 +633,11 @@ private fun WeekTile(
     val lastIndex = weeklySpending.lastIndex
     var selected by remember { mutableIntStateOf(lastIndex) }
     val day = selected.coerceIn(0, lastIndex)
+    val today = LocalToday.current
     val dayLabel = when (lastIndex - day) {
         0 -> "Today"
         1 -> "Yesterday"
-        else -> LocalToday.current.minusDays((lastIndex - day).toLong()).format(DateTimeFormatter.ofPattern("EEEE"))
+        else -> today.minusDays((lastIndex - day).toLong()).format(DateTimeFormatter.ofPattern("EEEE"))
     }
 
     TintedTile(tint = tint, modifier = modifier.squish(squish), shape = RoundedCornerShape(squish.cornerRadius())) {
@@ -685,16 +695,28 @@ private fun WeekTile(
                             animationSpec = Motion.move(Motion.Short),
                             label = "weekBar"
                         )
+                        val dayName = when (lastIndex - index) {
+                            0 -> "Today"
+                            1 -> "Yesterday"
+                            else -> today.minusDays((lastIndex - index).toLong()).format(DateTimeFormatter.ofPattern("EEEE"))
+                        }
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight(fraction.value.coerceAtLeast(0.04f))
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(barColor)
+                                // Each day can be reached and picked without dragging
+                                .semantics {
+                                    contentDescription = "$dayName, $currencySymbol${String.format("%,.0f", weeklySpending.getOrElse(index) { 0.0 })}"
+                                    this.selected = index == day
+                                    onClick { selected = index; true }
+                                }
                         )
                     }
                 }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                // The bars carry each day's name for TalkBack
+                Row(modifier = Modifier.fillMaxWidth().clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     weekDayLabels.forEachIndexed { index, label ->
                         Text(
                             text = label.take(1),

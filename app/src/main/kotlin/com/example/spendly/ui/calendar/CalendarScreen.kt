@@ -67,6 +67,11 @@ import com.example.spendly.ui.theme.tint
 import com.example.spendly.ui.theme.Emerald
 import com.example.spendly.ui.theme.quiet
 import com.example.spendly.ui.theme.OnTintSafe
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.heading
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -147,6 +152,7 @@ fun CalendarScreen(
                         ) { month ->
                             Text(
                                 text = month.format(DateTimeFormatter.ofPattern("MMMM yyyy")),
+                                modifier = Modifier.semantics { heading() },
                                 fontFamily = SpaceGroteskFontFamily,
                                 fontSize = 24.sp,
                                 fontWeight = FontWeight.Bold,
@@ -184,9 +190,9 @@ fun CalendarScreen(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        // Day headers (S, M, T, W, T, F, S)
+                        // Day headers (S, M, T, W, T, F, S); each day reads its own weekday, so these stay quiet
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().clearAndSetSemantics { },
                             horizontalArrangement = Arrangement.SpaceAround
                         ) {
                             listOf("S", "M", "T", "W", "T", "F", "S").forEach { day ->
@@ -245,6 +251,15 @@ fun CalendarScreen(
                                                         .height(44.dp)
                                                         .clip(RoundedCornerShape(14.dp))
                                                         .clickable { selectedDate = date }
+                                                        .semantics {
+                                                            val spent = dayTotals[dayNumber] ?: 0.0
+                                                            contentDescription = listOfNotNull(
+                                                                if (date == today) "Today" else null,
+                                                                date.format(DateTimeFormatter.ofPattern("EEEE d MMMM")),
+                                                                if (spent > 0) "$currencySymbol${String.format("%,.0f", spent)} spent" else "nothing spent"
+                                                            ).joinToString(", ")
+                                                            selected = isSelected
+                                                        }
                                                         .then(if (level > 0) Modifier.background(ramp[level]) else Modifier)
                                                         .then(
                                                             if (isSelected) Modifier.border(1.5.dp, tile.textPrimary, RoundedCornerShape(14.dp))
@@ -254,6 +269,7 @@ fun CalendarScreen(
                                                 ) {
                                                     Text(
                                                         text = dayNumber.toString(),
+                                                        modifier = Modifier.clearAndSetSemantics { },
                                                         fontSize = 14.sp,
                                                         fontWeight = if (isSelected || date == today) FontWeight.Medium else FontWeight.Normal,
                                                         // The two strongest steps are bright, so their number goes dark
@@ -266,11 +282,12 @@ fun CalendarScreen(
                                                     )
                                                 }
                                             } else {
-                                                // Overflow cell from previous or next month
+                                                // Overflow cell from previous or next month; not part of this month for TalkBack
                                                 Box(
                                                     modifier = Modifier
                                                         .width(40.dp)
-                                                        .height(44.dp),
+                                                        .height(44.dp)
+                                                        .clearAndSetSemantics { },
                                                     contentAlignment = Alignment.Center
                                                 ) {
                                                     val prevMonthDays = month.minusMonths(1).lengthOfMonth()

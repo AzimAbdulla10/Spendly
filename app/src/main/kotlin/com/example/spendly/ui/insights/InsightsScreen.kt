@@ -86,6 +86,11 @@ import com.example.spendly.ui.theme.rankShade
 import com.example.spendly.ui.theme.quiet
 import com.example.spendly.ui.theme.restingBar
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -467,7 +472,7 @@ fun InsightsScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.Bottom
                         ) {
-                            trendBars.forEachIndexed { index, (label, _, amt) ->
+                            trendBars.forEachIndexed { index, (label, fullName, amt) ->
                                 val isPicked = index == pickedBar
                                 val fraction = (amt / maxTrendVal).toFloat().coerceIn(0f, 1f)
                                 val barShape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)
@@ -480,7 +485,12 @@ fun InsightsScreen(
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.Bottom,
-                                    modifier = Modifier.weight(1f)
+                                    // Each bar can be reached and picked without dragging
+                                    modifier = Modifier.weight(1f).clearAndSetSemantics {
+                                        contentDescription = "$fullName, $currencySymbol${String.format("%,.0f", amt)}"
+                                        selected = isPicked
+                                        onClick { pickedBar = index; true }
+                                    }
                                 ) {
                                     Box(
                                         modifier = Modifier
@@ -595,7 +605,8 @@ private fun WeekHeatmap(weekStart: LocalDate, transactions: List<Transaction>, h
 
             Spacer(Modifier.height(14.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(HeatGap)) {
+            // Each square names its day and part of the day, so these letters stay quiet for TalkBack
+            Row(modifier = Modifier.clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(HeatGap)) {
                 Spacer(Modifier.width(HeatRowLabel))
                 for (column in 0..6) {
                     val date = weekStart.plusDays(column.toLong())
@@ -612,7 +623,7 @@ private fun WeekHeatmap(weekStart: LocalDate, transactions: List<Transaction>, h
 
             Row(horizontalArrangement = Arrangement.spacedBy(HeatGap)) {
                 // Row labels sit outside the touch area, sharing each row's height
-                Column(Modifier.width(HeatRowLabel), verticalArrangement = Arrangement.spacedBy(HeatGap)) {
+                Column(Modifier.width(HeatRowLabel).clearAndSetSemantics { }, verticalArrangement = Arrangement.spacedBy(HeatGap)) {
                     DayParts.forEach { (name, _) ->
                         Box(Modifier.fillMaxWidth().aspectRatio(HeatRowLabel / WeekCellHeight), contentAlignment = Alignment.CenterStart) {
                             Text(name, fontSize = 11.sp, color = colors.textMuted, maxLines = 1)
@@ -650,10 +661,25 @@ private fun WeekHeatmap(weekStart: LocalDate, transactions: List<Transaction>, h
                                         animationSpec = Motion.move(),
                                         label = "weekHeatCell"
                                     )
+                                    // What the press-and-hold popup shows, read out on the square itself
+                                    val expenses = byCell[cell].orEmpty()
+                                    val largest = expenses.maxByOrNull { it.spend }
                                     Box(
                                         Modifier
                                             .weight(1f)
                                             .fillMaxHeight()
+                                            .semantics {
+                                                contentDescription = listOfNotNull(
+                                                    title(cell, "EEEE, d MMMM,"),
+                                                    "$currencySymbol${String.format("%,.0f", totals[cell] ?: 0.0)}",
+                                                    expenseCount(expenses.size),
+                                                    largest?.takeIf { expenses.size > 1 }?.let { tx ->
+                                                        "largest ${tx.item.ifBlank { tx.merchant.ifBlank { tx.category.displayName } }}, $currencySymbol${String.format("%,.0f", tx.spend)}"
+                                                    }
+                                                ).joinToString(", ")
+                                                selected = cell == shown
+                                                onClick { picked = cell; true }
+                                            }
                                             .clip(HeatCellShape)
                                             .background(fill)
                                             .then(
