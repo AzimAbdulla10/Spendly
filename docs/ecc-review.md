@@ -18,6 +18,32 @@ Every agent re-checked its own findings against the code. The coordinator then r
 | Low | 11 |
 | Info | 3 |
 
+## Status: all fixed (2026-12-08)
+
+Every finding below was fixed on `main`, with unit tests where the logic allows and a check on the emulator.
+
+| Findings | Commits |
+|---|---|
+| H1, M4, M5, L4, the CSV part of M6 (`sms_key` exported and imported) | 58f2f6d |
+| M1, M3, M7 (schemas in `app/schemas`, a device test for 7 to 8) | 68058f0 |
+| M2, L2, L6 | 1e34b6b |
+| L1, L5, the BOM part of L11 | b874c7c |
+| L3 (kept as an accepted privacy exception, written into CLAUDE.md) | 919216e |
+| L7 (Undo only puts back the stored copy) | 339cbdd |
+| L11: skipped import rows are reported | 20503d5 |
+| L11: export builds the file before opening it | 96fbd85 |
+| The rescan part of M6 (deleted SMS stay deleted), L8 | 1daf474 |
+| L9, L10 | 0153e41 |
+| L11: the widget figure on comma-decimal phones; Info: export says it includes SMS snippets | a256edc |
+
+What these fixes didn't fully cover:
+
+- **M6:** a deleted SMS is remembered by its key for as long as a scan can reach it (90 days). Checked on the emulator: a deleted SMS expense stayed deleted after "Scan past SMS". SMS deleted before this fix aren't remembered, so a rescan can bring those back once.
+- **M7:** the migration test covers 7 to 8 only. Schemas before v7 were never exported, so 1 to 7 can't be tested.
+- **L11:** amounts still follow the phone's language for separators and use Western grouping (12,345,678 rather than 1,23,45,678). Activity search matches amounts as the phone writes them, which is how they're shown.
+- **L11:** a failure partway through writing an export can still damage the file. Android's file picker offers no safe replace.
+- **Info:** the release APK is still signed with the debug key. That's fine for installing it yourself, but don't distribute it.
+
 ---
 
 ## High
