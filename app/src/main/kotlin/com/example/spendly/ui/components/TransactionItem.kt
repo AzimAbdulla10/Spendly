@@ -53,6 +53,12 @@ import java.time.format.DateTimeFormatter
  */
 val LocalToday = compositionLocalOf { java.time.LocalDate.now() }
 
+// Made once rather than per row
+private val DayMonth = DateTimeFormatter.ofPattern("d MMM")
+private val DayMonthYear = DateTimeFormatter.ofPattern("d MMM yyyy")
+private val Clock24 = DateTimeFormatter.ofPattern("HH:mm")
+private val Clock12 = DateTimeFormatter.ofPattern("h:mm a")
+
 @Composable
 fun TransactionItem(
     transaction: Transaction,
@@ -115,18 +121,12 @@ fun TransactionItem(
                 today -> "Today"
                 today.minusDays(1) -> "Yesterday"
                 else -> {
-                    if (transaction.date.year == today.year) {
-                        transaction.date.format(DateTimeFormatter.ofPattern("d MMM"))
-                    } else {
-                        transaction.date.format(DateTimeFormatter.ofPattern("d MMM yyyy"))
-                    }
+                    transaction.date.format(if (transaction.date.year == today.year) DayMonth else DayMonthYear)
                 }
             }
             // Clock patterns go on transaction.time (a LocalTime), never on the LocalDate
             val is24Hour = android.text.format.DateFormat.is24HourFormat(LocalContext.current)
-            val formattedTime = transaction.time?.format(
-                DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h:mm a")
-            )
+            val formattedTime = transaction.time?.format(if (is24Hour) Clock24 else Clock12)
             val whenLabel = listOfNotNull(formattedDate, formattedTime).joinToString(", ")
             Row(
                 verticalAlignment = Alignment.CenterVertically,

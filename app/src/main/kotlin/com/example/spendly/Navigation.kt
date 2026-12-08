@@ -279,7 +279,7 @@ fun MainNavigation(
                                 monthlyTotal = monthlyTotal,
                                 monthAbroad = monthAbroad,
                                 monthlyBudget = monthlyBudget,
-                                transactionCount = transactions.count { YearMonth.from(it.date) == selectedMonth && it.spend > 0 },
+                                transactionCount = remember(transactions, selectedMonth) { transactions.count { YearMonth.from(it.date) == selectedMonth && it.spend > 0 } },
                                 hasAnyExpenses = transactions.isNotEmpty(),
                                 recentTransactions = recentTransactions,
                                 reviewCount = reviewCount,

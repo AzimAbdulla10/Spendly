@@ -88,6 +88,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.input.pointer.pointerInput
 import com.example.spendly.ui.theme.Motion
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -354,7 +355,7 @@ fun HomeScreen(
                             val pace = monthlyBudget * paceShare
                             Spacer(Modifier.height(if (current && !over) 10.dp else 16.dp))
                             BudgetBar(
-                                used = used[0].value,
+                                used = { used[0].value },
                                 pace = paceShare.takeIf { current && !over },
                                 paceLabel = "Day ${today.dayOfMonth}",
                                 fill = if (over) BudgetOver else tile.primary,
@@ -730,9 +731,13 @@ private fun WeekTile(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .fillMaxHeight(fraction.value.coerceAtLeast(0.04f))
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(barColor)
+                                .fillMaxHeight()
+                                // Height and colour are read while drawing, so a bar grows without
+                                // recomposing the tile on every frame
+                                .drawBehind {
+                                    val h = size.height * fraction.value.coerceAtLeast(0.04f)
+                                    drawRoundRect(barColor, Offset(0f, size.height - h), Size(size.width, h), CornerRadius(4.dp.toPx()))
+                                }
                                 // Each day can be reached and picked without dragging
                                 .semantics {
                                     contentDescription = "$dayName, $currencySymbol${String.format("%,.0f", weeklySpending.getOrElse(index) { 0.0 })}"
@@ -817,7 +822,7 @@ private val BudgetOver = Color(0xFFE2605C)
  * (the share of the month gone) with its day above it.
  */
 @Composable
-private fun BudgetBar(used: Float, pace: Float?, paceLabel: String, fill: Color, track: Color, mark: Color, labelColor: Color) {
+private fun BudgetBar(used: () -> Float, pace: Float?, paceLabel: String, fill: Color, track: Color, mark: Color, labelColor: Color) {
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val width = maxWidth
         val markX = width * (pace ?: 0f)
@@ -842,7 +847,9 @@ private fun BudgetBar(used: Float, pace: Float?, paceLabel: String, fill: Color,
                 val barHeight = 8.dp.toPx()
                 val radius = androidx.compose.ui.geometry.CornerRadius(barHeight / 2)
                 drawRoundRect(track, Offset(0f, barTop), Size(size.width, barHeight), radius)
-                if (used > 0f) drawRoundRect(fill, Offset(0f, barTop), Size(size.width * used, barHeight), radius)
+                // Read while drawing, so the fill animates without recomposing the tile
+                val filled = used()
+                if (filled > 0f) drawRoundRect(fill, Offset(0f, barTop), Size(size.width * filled, barHeight), radius)
                 if (pace != null) {
                     val x = size.width * pace
                     drawRoundRect(mark, Offset(x - 1.dp.toPx(), 0f), Size(2.dp.toPx(), size.height), androidx.compose.ui.geometry.CornerRadius(1.dp.toPx()))

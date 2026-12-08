@@ -90,26 +90,28 @@ fun ActivityScreen(
     var query by rememberSaveable { mutableStateOf("") }
     var paidBackOnly by rememberSaveable { mutableStateOf(false) }
     var owedOnly by rememberSaveable { mutableStateOf(initialFilter == ActivityFilter.OWED) }
-    val owedTotal = transactions.sumOf { it.owedAmount }
-    val anyPaidBack = transactions.any { it.paidBack }
+    val owedTotal = remember(transactions) { transactions.sumOf { it.owedAmount } }
+    val anyPaidBack = remember(transactions) { transactions.any { it.paidBack } }
 
-    val reviewCount = transactions.count { it.status == TransactionStatus.NEEDS_REVIEW }
+    val reviewCount = remember(transactions) { transactions.count { it.status == TransactionStatus.NEEDS_REVIEW } }
     val usedCategories = remember(transactions) {
         transactions.groupingBy { it.category }.eachCount().entries.sortedByDescending { it.value }.map { it.key }
     }
-    val words = query.trim().lowercase().split(" ").filter { it.isNotEmpty() }
-    // The list arrives newest first, so filtering and grouping keep that order
-    val filtered = transactions.filter { tx ->
-        (!reviewOnly || tx.status == TransactionStatus.NEEDS_REVIEW) &&
-            (category == null || tx.category == category) &&
-            (!paidBackOnly || tx.paidBack) &&
-            (!owedOnly || tx.owed) &&
-            words.all { word ->
-                tx.item.lowercase().contains(word) || tx.merchant.lowercase().contains(word) ||
-                    tx.category.displayName.lowercase().contains(word) || String.format("%.2f", tx.amount).contains(word)
-            }
+    // The list arrives newest first, so filtering and grouping keep that order. Worked out again
+    // only when the list or a filter changes, not on every recomposition
+    val days = remember(transactions, reviewOnly, category, paidBackOnly, owedOnly, query) {
+        val words = query.trim().lowercase().split(" ").filter { it.isNotEmpty() }
+        transactions.filter { tx ->
+            (!reviewOnly || tx.status == TransactionStatus.NEEDS_REVIEW) &&
+                (category == null || tx.category == category) &&
+                (!paidBackOnly || tx.paidBack) &&
+                (!owedOnly || tx.owed) &&
+                words.all { word ->
+                    tx.item.lowercase().contains(word) || tx.merchant.lowercase().contains(word) ||
+                        tx.category.displayName.lowercase().contains(word) || String.format("%.2f", tx.amount).contains(word)
+                }
+        }.groupBy { it.date }.entries.toList()
     }
-    val days = filtered.groupBy { it.date }.entries.toList()
     val today = LocalToday.current
     // Tracked across every day's tile, so an expense that starts a new day still arrives in green
     val seen = rememberSeenIds(transactions.map { it.id })
@@ -204,8 +206,8 @@ fun ActivityScreen(
                 }
             }
 
-            if (filtered.isEmpty()) {
-                val searching = words.isNotEmpty() || category != null || paidBackOnly
+            if (days.isEmpty()) {
+                val searching = query.isNotBlank() || category != null || paidBackOnly
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
