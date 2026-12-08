@@ -58,6 +58,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.spendly.data.model.Category
@@ -205,8 +207,9 @@ fun InsightsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Period pill: a month picker in Monthly, a week picker in Weekly
-                    Box {
+                    // Period pill: a month picker in Monthly, a week picker in Weekly. It gives way
+                    // to the Monthly / Weekly switch when space runs short
+                    Box(Modifier.weight(1f, fill = false)) {
                     Surface(
                         onClick = { if (isMonthlySelected) monthPickerOpen = true else weekPickerOpen = true },
                         shape = RoundedCornerShape(12.dp),
@@ -229,7 +232,10 @@ fun InsightsScreen(
                                 fontFamily = SpaceGroteskFontFamily,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = colors.textPrimary
+                                color = colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
                             )
                             Icon(
                                 imageVector = Icons.Default.KeyboardArrowDown,
@@ -278,7 +284,8 @@ fun InsightsScreen(
                         Text(
                             text = "$currencySymbol${String.format("%,.2f", periodTotal)}",
                             fontFamily = SpaceGroteskFontFamily,
-                            fontSize = 32.sp,
+                            // Shrinks to fit the tile's width at a large font size
+                            autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 32.sp),
                             fontWeight = FontWeight.Bold,
                             color = tile.textPrimary,
                             maxLines = 1,
@@ -355,6 +362,8 @@ fun InsightsScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Row(
+                                            // The name gives way, so the amount and share stay whole
+                                            modifier = Modifier.weight(1f),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
@@ -376,11 +385,14 @@ fun InsightsScreen(
                                                 text = cat.displayName,
                                                 fontSize = 14.sp,
                                                 fontWeight = FontWeight.Normal,
-                                                color = colors.textPrimary
+                                                color = colors.textPrimary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         }
 
                                         Row(
+                                            modifier = Modifier.padding(start = 8.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
@@ -396,7 +408,9 @@ fun InsightsScreen(
                                                 text = "${(pct * 100).roundToInt()}%",
                                                 fontSize = 12.sp,
                                                 fontWeight = FontWeight.Normal,
-                                                color = colors.textMuted
+                                                color = colors.textMuted,
+                                                maxLines = 1,
+                                                softWrap = false
                                             )
                                         }
                                     }
@@ -525,7 +539,8 @@ fun InsightsScreen(
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Normal,
                                         color = if (isPicked) tile.textPrimary else tile.textMuted,
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -630,7 +645,7 @@ private fun WeekHeatmap(weekStart: LocalDate, transactions: List<Transaction>, h
                 Column(Modifier.width(HeatRowLabel).clearAndSetSemantics { }, verticalArrangement = Arrangement.spacedBy(HeatGap)) {
                     DayParts.forEach { (name, _) ->
                         Box(Modifier.fillMaxWidth().aspectRatio(HeatRowLabel / WeekCellHeight), contentAlignment = Alignment.CenterStart) {
-                            Text(name, fontSize = 11.sp, color = colors.textMuted, maxLines = 1)
+                            Text(name, fontSize = 11.sp, color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -830,14 +845,18 @@ private fun HeatPopup(
                         text = largest.item.ifBlank { largest.merchant }.ifBlank { largest.category.displayName },
                         fontSize = 13.sp,
                         color = colors.textPrimary,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        // The name gives way, so the amount stays in view
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     Spacer(Modifier.width(12.dp))
                     Text(
                         text = "$currencySymbol${String.format("%,.0f", largest.spend)}",
                         fontSize = 13.sp,
                         color = colors.textSecondary,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }

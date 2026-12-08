@@ -247,7 +247,10 @@ fun <T> GlassSegmentedControl(
                     text = label,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
-                    color = textColor
+                    color = textColor,
+                    // Never wraps a letter per line at a large font size
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
         }

@@ -598,7 +598,8 @@ fun AddTransactionScreen(
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = if (isSelected) theme.textHue(catTint) else colors.textSecondary,
-                                maxLines = 1
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -777,6 +778,7 @@ fun AddTransactionScreen(
                                     fontWeight = FontWeight.SemiBold,
                                     color = colors.onPrimary,
                                     maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                     softWrap = false,
                                     modifier = Modifier.padding(start = 8.dp)
                                 )
@@ -854,7 +856,7 @@ private fun SharingChip(sharing: Sharing, currencySymbol: String, colors: Spendl
         if (sharing.paidBack) {
             Icon(Icons.Default.Check, contentDescription = null, tint = ink, modifier = Modifier.size(16.dp))
         }
-        Text(text = label, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = ink, maxLines = 1)
+        Text(text = label, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (sharing.isJustMe) {
             Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(16.dp))
         }

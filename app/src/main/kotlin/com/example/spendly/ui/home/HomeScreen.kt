@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.offset
 import com.example.spendly.data.foreignSymbol
 import com.example.spendly.ui.CurrencySpend
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.draw.drawBehind
 import com.example.spendly.data.currencySymbol
 import com.example.spendly.ui.theme.Tune
@@ -47,6 +48,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.spendly.data.SampleData
@@ -296,7 +300,9 @@ fun HomeScreen(
                         Text(
                             text = "$currencySymbol${String.format("%,.0f", shownTotal)}",
                             fontFamily = SpaceGroteskFontFamily,
-                            fontSize = 40.sp,
+                            // Shrinks to fit the tile's width at a large font size
+                            autoSize = TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = 40.sp),
+                            maxLines = 1,
                             lineHeight = 44.sp,
                             fontWeight = FontWeight.Bold,
                             color = tile.textPrimary,
@@ -391,10 +397,12 @@ fun HomeScreen(
 
             // Top category ring beside this week's bars
             item {
+                // Taller at a large font size, so the week's bars keep their room under the text
+                val fontScale = LocalDensity.current.fontScale
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(176.dp)
+                        .height(176.dp + 56.dp * (fontScale - 1f).coerceAtLeast(0f))
                         .softRise(rise[1]),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -435,7 +443,10 @@ fun HomeScreen(
                             )
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.clickable(onClick = onCategoriesClick)
+                                modifier = Modifier
+                                    // Two links read "View all"; each says what it opens
+                                    .semantics { contentDescription = "View all categories" }
+                                    .clickable(role = Role.Button, onClick = onCategoriesClick)
                             ) {
                                 Text(
                                     text = "View all",
@@ -469,6 +480,8 @@ fun HomeScreen(
                                         text = category.displayName,
                                         fontSize = 14.sp,
                                         color = colors.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
                                     )
                                     Text(
@@ -483,7 +496,9 @@ fun HomeScreen(
                                         fontSize = 12.sp,
                                         color = colors.textSecondary,
                                         textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                                        modifier = Modifier.width(40.dp)
+                                        maxLines = 1,
+                                        // A column at normal size; wider rather than wrapping at a large font size
+                                        modifier = Modifier.padding(start = 8.dp).widthIn(min = 32.dp)
                                     )
                                 }
                                 Box(
@@ -520,7 +535,10 @@ fun HomeScreen(
                             )
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.clickable(onClick = onViewAllClick)
+                                modifier = Modifier
+                                    // Two links read "View all"; each says what it opens
+                                    .semantics { contentDescription = "View all expenses" }
+                                    .clickable(role = Role.Button, onClick = onViewAllClick)
                             ) {
                                 Text(
                                     text = "View all",
@@ -613,7 +631,8 @@ private fun TopCategoryTile(categoryTotals: Map<Category, Double>, modifier: Mod
                 text = top?.let { "${it.key.shortName} leads" } ?: "Nothing spent yet",
                 fontSize = 12.sp,
                 color = tile.textSecondary,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -657,7 +676,7 @@ private fun WeekTile(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = dayLabel, fontSize = 13.sp, color = tile.textSecondary, maxLines = 1)
+                Text(text = dayLabel, fontSize = 13.sp, color = tile.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 Text(
                     text = "$currencySymbol${String.format("%,.0f", weeklySpending.getOrElse(day) { 0.0 })}",
                     fontFamily = SpaceGroteskFontFamily,
@@ -669,7 +688,10 @@ private fun WeekTile(
             Text(
                 text = "$currencySymbol${String.format("%,.0f", weeklySpending.sum())} this week",
                 fontSize = 11.sp,
-                color = tile.textMuted
+                color = tile.textMuted,
+                // One line, so the bars below keep their room
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             // The bars and their letters pick a day on a tap or a sideways drag; a vertical drag
             // still scrolls Home
@@ -806,6 +828,7 @@ private fun BudgetBar(used: Float, pace: Float?, paceLabel: String, fill: Color,
                     fontSize = 11.sp,
                     color = labelColor,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .padding(bottom = 4.dp)
                         // Centred over the mark, kept inside the tile at either end
@@ -843,6 +866,6 @@ private fun TileReminder(text: String, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Box(Modifier.size(6.dp).background(tile.tertiary, CircleShape))
-        Text(text = text, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = tile.textPrimary, maxLines = 1)
+        Text(text = text, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = tile.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
