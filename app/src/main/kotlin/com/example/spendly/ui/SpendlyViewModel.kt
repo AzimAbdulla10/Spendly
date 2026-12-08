@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.combine
 import java.time.YearMonth
 import android.net.Uri
 import com.example.spendly.data.CsvBackup
+import com.example.spendly.data.readAtMost
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -321,7 +322,7 @@ class SpendlyViewModel(
                     val all = repository.getAllStored()
                     context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(CsvBackup.write(all).toByteArray()) }
                     all.size
-                }.getOrNull()
+                }.rethrowCancellation().getOrNull()
             }
             onDone(count)
         }
@@ -332,13 +333,15 @@ class SpendlyViewModel(
         viewModelScope.launch {
             val count = withContext(Dispatchers.IO) {
                 runCatching {
-                    val text = context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
+                    // 10 MB is about 100,000 expenses; a bigger file is refused rather than read into memory
+                    val text = context.contentResolver.openInputStream(uri)!!.use { it.readAtMost(10 * 1024 * 1024) }
+                        ?.decodeToString() ?: return@runCatching null
                     val read = CsvBackup.read(text, preferences.defaultCurrency) ?: return@runCatching null
                     val fresh = CsvBackup.newOnes(read, repository.getAllStored())
                     repository.insertAll(fresh)
                     syncRates()
                     fresh.size
-                }.getOrNull()
+                }.rethrowCancellation().getOrNull()
             }
             onDone(count)
         }
@@ -372,3 +375,7 @@ class SpendlyViewModel(
             }
     }
 }
+
+/** A failure other than the screen going away; cancellation carries on as cancellation. */
+private fun <T> Result<T>.rethrowCancellation(): Result<T> =
+    onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }

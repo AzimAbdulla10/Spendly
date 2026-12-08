@@ -81,6 +81,8 @@ object SmsReader {
                 }
             } ?: run { readable = false }
         } catch (e: Exception) {
+            // A scan stopped because the screen went away isn't a failed one
+            if (e is kotlinx.coroutines.CancellationException) throw e
             readable = false
         }
 

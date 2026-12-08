@@ -4,8 +4,22 @@ import com.example.spendly.data.model.Category
 import com.example.spendly.data.model.Transaction
 import com.example.spendly.data.model.TransactionSource
 import com.example.spendly.data.model.TransactionStatus
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.time.LocalDate
 import java.time.LocalTime
+
+/** The whole stream, or null when it's longer than [limit] bytes, so a huge file can't run the phone out of memory. */
+fun InputStream.readAtMost(limit: Int): ByteArray? {
+    val out = ByteArrayOutputStream()
+    val buffer = ByteArray(8192)
+    while (true) {
+        val n = read(buffer)
+        if (n < 0) return out.toByteArray()
+        if (out.size() + n > limit) return null
+        out.write(buffer, 0, n)
+    }
+}
 
 /**
  * Expenses as a CSV file, one per row: the export in Settings, and the import that reads it back.
@@ -15,6 +29,8 @@ object CsvBackup {
     private val header = listOf("date", "time", "amount", "currency", "category", "item", "merchant", "notes", "source", "status", "paid_back", "owed", "my_share", "rate", "rate_currency", "rate_source", "sms_key")
 
     fun write(transactions: List<Transaction>): String = buildString {
+        // A byte order mark, so Excel reads the file as UTF-8 (₹ and payee names)
+        append('\uFEFF')
         appendLine(header.joinToString(","))
         for (t in transactions) {
             appendLine(

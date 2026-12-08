@@ -172,6 +172,17 @@ class CsvBackupTest {
     }
 
     @Test
+    fun write_startsWithAByteOrderMarkSoExcelReadsTheRupeeSign() {
+        assert(CsvBackup.write(expenses).startsWith("﻿date,"))
+    }
+
+    @Test
+    fun readAtMost_givesUpOnAFileTooBigToImport() {
+        assertEquals("abc", "abc".byteInputStream().readAtMost(3)?.decodeToString())
+        assertNull("abcd".byteInputStream().readAtMost(3))
+    }
+
+    @Test
     fun read_givesAFileFromBeforeRatesNoRate() {
         val read = CsvBackup.read("date,amount,currency\n2026-11-01,150,AED\n")!!
         assertEquals("AED", read[0].currency)

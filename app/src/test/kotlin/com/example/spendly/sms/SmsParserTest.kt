@@ -204,6 +204,13 @@ class SmsParserTest {
         assertFalse(SmsParser.isBankSender("98765 43210"))
     }
 
+    @Test(timeout = 2000)
+    fun parse_aHugeForgedMessageIsQuick() {
+        // Passes the debit and account checks, then a long run of digits with no currency
+        val body = "Debited from a/c XX1234 " + "9".repeat(200_000)
+        SmsParser.parse(body)
+    }
+
     @Test
     fun isBankSender_rejectsAMessageWithNoSender() {
         assertFalse(SmsParser.isBankSender(null))

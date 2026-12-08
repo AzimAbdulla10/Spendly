@@ -76,6 +76,8 @@ object SmsParser {
 
     // Only money leaving a bank account counts. Card, wallet and FASTag alerts don't name an account
     // (a toll comes out of the FASTag balance, which was already counted when it was topped up)
+    private const val MaxBodyLength = 2000
+
     private val ACCOUNT_PATTERN = Pattern.compile("(?i)\\b(?:a/c|acct|account)\\b")
 
     // Regex for amounts with currency
@@ -92,7 +94,9 @@ object SmsParser {
     )
 
     fun parse(smsBody: String): ParsedSms? {
-        val trimmed = smsBody.trim()
+        // A real alert is a few hundred characters; a forged giant one would make the amount
+        // search crawl (the receiver runs on the main thread)
+        val trimmed = smsBody.take(MaxBodyLength).trim()
         if (trimmed.isBlank()) return null
 
         // 1. Filter out OTPs

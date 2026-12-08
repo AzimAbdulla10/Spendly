@@ -146,7 +146,8 @@ class Rates(context: Context, displayCurrency: String) {
         connection.readTimeout = 6000
         try {
             if (connection.responseCode != 200) null.also { onMissing() }
-            else JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+            // The real file is a few kilobytes; anything far bigger isn't it
+            else JSONObject(connection.inputStream.use { it.readAtMost(256 * 1024) }!!.decodeToString())
         } finally {
             connection.disconnect()
         }
