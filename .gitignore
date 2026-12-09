@@ -15,3 +15,6 @@ local.properties
 _squircle_backup/
 _to_delete/
 _unslop_backup/
+
+# Launch videos made with the brag recipe (large media, kept out of git)
+brag-output/
