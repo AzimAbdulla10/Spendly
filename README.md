@@ -6,6 +6,12 @@ It is built with Kotlin, Jetpack Compose and Room. It can read debit alerts from
 
 https://github.com/user-attachments/assets/2452b959-6baa-410a-b77b-9c195d9d205b
 
+<p align="center">
+  <a href="https://github.com/AzimAbdulla10/Spendly/releases/latest/download/Spendly.apk"><img src="https://img.shields.io/badge/Download-APK-3FBF85?style=for-the-badge&logo=android&logoColor=white" alt="Download the APK" height="44"></a>
+</p>
+
+<p align="center"><sub>Android 8 or later. Open the APK on your phone and allow your browser to install unknown apps when asked. Every version is on the <a href="https://github.com/AzimAbdulla10/Spendly/releases">Releases</a> page.</sub></p>
+
 ## Contents
 
 - [Features](#features)
