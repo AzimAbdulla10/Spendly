@@ -5,7 +5,7 @@ Spendly is a native Android expense tracker that keeps everything on your phone.
 It is built with Kotlin, Jetpack Compose and Room. It can read debit alerts from bank SMS messages on the device and turn them into expenses, exports to CSV, and ships five home screen widgets.
 
 <p align="center">
-  <a href="docs/media/spendly-launch.mp4"><img src="docs/media/spendly-launch.jpg" alt="Play the Spendly launch video" width="720"></a>
+  <a href="https://github.com/AzimAbdulla10/Spendly/raw/main/docs/media/spendly-launch.mp4"><img src="docs/media/spendly-launch.jpg" alt="Play the Spendly launch video" width="720"></a>
   <br>
   <sub>The launch video: 23 seconds, with sound</sub>
 </p>
