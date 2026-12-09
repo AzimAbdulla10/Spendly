@@ -5,11 +5,9 @@ Spendly is a native Android expense tracker that keeps everything on your phone.
 It is built with Kotlin, Jetpack Compose and Room. It can read debit alerts from bank SMS messages on the device and turn them into expenses, exports to CSV, and ships five home screen widgets.
 
 <p align="center">
-  <img src="docs/screenshots/home.png" alt="Home" width="230">
-  &nbsp;
-  <img src="docs/screenshots/insights-monthly.png" alt="Insights" width="230">
-  &nbsp;
-  <img src="docs/screenshots/add-expense.png" alt="Add expense" width="230">
+  <a href="docs/media/spendly-launch.mp4"><img src="docs/media/spendly-launch.jpg" alt="Play the Spendly launch video" width="720"></a>
+  <br>
+  <sub>The launch video: 23 seconds, with sound</sub>
 </p>
 
 ## Contents
@@ -123,8 +121,6 @@ app/src/main/kotlin/com/example/spendly/
     theme/                            Colours, typography, theme tokens and motion
 ```
 
-`CLAUDE.md` holds the detailed conventions for the codebase: design tokens, motion, widget rules and the gotchas that have come up.
-
 ## Getting started
 
 ### Requirements
@@ -151,10 +147,6 @@ Output:
 - `app/build/outputs/apk/release/app-release.apk`
 
 The release build starts faster and animates more smoothly than debug, so use it to judge performance.
-
-### GitHub Actions
-
-The workflow in `.github/workflows/android-build.yml` builds a debug APK and runs the unit tests. It runs on demand from the Actions tab and not on every push.
 
 ## Testing
 

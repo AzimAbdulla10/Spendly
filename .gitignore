@@ -18,3 +18,8 @@ _unslop_backup/
 
 # Launch videos made with the brag recipe (large media, kept out of git)
 brag-output/
+
+# Notes for the owner and Claude Code, kept on this Mac only
+CLAUDE.md
+docs/ecc-review.md
+docs/ecc-ui-review.md
