@@ -67,6 +67,21 @@ class MainActivity : ComponentActivity() {
                 else -> isSystemInDarkTheme()
             }
 
+            // Android 13 and later draw the next launch's splash in the chosen theme; earlier
+            // versions use the manifest's, which is dark like the default theme
+            LaunchedEffect(themeMode) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    splashScreen.setSplashScreenTheme(
+                        when (themeMode) {
+                            "LIGHT" -> R.style.Theme_Spendly_Light
+                            "BLACK" -> R.style.Theme_Spendly_Black
+                            "SYSTEM" -> R.style.Theme_Spendly_Auto
+                            else -> R.style.Theme_Spendly
+                        }
+                    )
+                }
+            }
+
             // Once SMS reading is allowed, ask (once per launch) so new SMS expenses can notify
             val notificationPermission = rememberLauncherForActivityResult(
                 ActivityResultContracts.RequestPermission()

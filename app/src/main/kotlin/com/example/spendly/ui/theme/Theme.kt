@@ -1,10 +1,16 @@
 package com.example.spendly.ui.theme
 
+import android.graphics.Color as AndroidColor
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.LocalActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -258,6 +264,11 @@ private val BlackColorScheme = DarkColorScheme.copy(
     surfaceContainerHighest = BlackSpendlyColors.popup,
 )
 
+// What 3-button navigation sits on: the scrims enableEdgeToEdge() uses by default. Constants, as
+// calling android.graphics.Color here would break the unit tests that load this file
+private const val NavScrimLight = 0xE6FFFFFF.toInt()
+private const val NavScrimDark = 0x801B1B1B.toInt()
+
 @Composable
 fun SpendlyTheme(
     darkTheme: Boolean = true, // Default to true matching Stitch Dark Design
@@ -273,6 +284,17 @@ fun SpendlyTheme(
         !darkTheme -> LightColorScheme
         pureBlack -> BlackColorScheme
         else -> DarkColorScheme
+    }
+
+    // The status and navigation bar icons follow the app's theme, not the phone's: the app can be
+    // Dark on a phone in light mode, which would leave dark icons on the dark screen
+    val activity = LocalActivity.current as? ComponentActivity
+    DisposableEffect(activity, darkTheme) {
+        activity?.enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT) { darkTheme },
+            navigationBarStyle = SystemBarStyle.auto(NavScrimLight, NavScrimDark) { darkTheme }
+        )
+        onDispose { }
     }
 
     CompositionLocalProvider(LocalSpendlyColors provides spendlyColors) {

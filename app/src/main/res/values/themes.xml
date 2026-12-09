@@ -1,5 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="window_background_dark">#FF050506</color>
+    <color name="window_background_light">#FFECEEF3</color>
 
-    <style name="Theme.Spendly" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Dark like the default theme, so the launch splash and the window behind the app match it -->
+    <style name="Theme.Spendly" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/window_background_dark</item>
+    </style>
+
+    <!-- Splashes for the other themes: MainActivity picks the next launch's on Android 13 and later -->
+    <style name="Theme.Spendly.Black">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+
+    <style name="Theme.Spendly.Light" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background_light</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <!-- Auto follows the phone: light here, dark in values-night -->
+    <style name="Theme.Spendly.Auto" parent="Theme.Spendly.Light" />
 </resources>

@@ -155,6 +155,8 @@ app/src/main/kotlin/com/example/spendly/
   - Popups, menus and dialogs use the opaque `colors.popup`. Selected pills use `colors.glassSelected`. Use `GlassSegmentedControl` for small option sets
   - Big figures use Space Grotesk Bold; labels and body use the default body font in sentence case
 - **Themes**: Auto, Light, Dark and Black (`themeMode` "SYSTEM" / "LIGHT" / "DARK" / "BLACK"). Black is `BlackSpendlyColors`: Dark's tokens on true #000000 with no wallpaper glow and neutral glass, for OLED screens; Auto follows the system between Light and Dark
+  - The status and navigation bar icons follow the app's theme, not the phone's: `SpendlyTheme` passes it to `enableEdgeToEdge`, so both activities get it
+  - The launch splash: the manifest's `Theme.Spendly` is dark (#050506) like the default theme, which is what Android 8 to 12 show. On Android 13 and later `MainActivity` stores the chosen theme's splash for the next launch (`setSplashScreenTheme`: `Theme.Spendly.Light`, `.Black`, or `.Auto`, which follows the phone through `values-night`)
 - **Motion** (`ui/theme/Motion.kt`): 150 / 250 / 400ms; arrivals decelerate, exits accelerate, only touch feedback springs
   - Screens are transparent over one wallpaper, so they fade through (`Motion.fadeOutFirst`, then `Motion.fadeInAfter`) and never crossfade at full opacity
   - Add expense grows out of the + button and shrinks back into it: `CircleReveal` clips the entry to a circle driven by its NavDisplay transition (so the back gesture scrubs it), starting in the button's colour; the entry's `RevealMotion` keeps the screen beneath in place. The dock reports where the + was tapped
