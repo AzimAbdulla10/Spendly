@@ -1,5 +1,6 @@
 package com.example.spendly.ui.home
 
+import com.example.spendly.ui.components.screenHeaderRow
 import androidx.compose.runtime.setValue
 import com.example.spendly.ui.components.MonthHeader
 import com.example.spendly.data.formatMoney
@@ -156,8 +157,8 @@ fun HomeScreen(
             item {
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 2.dp, vertical = 2.dp),
+                        .screenHeaderRow()
+                        .padding(horizontal = 2.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {

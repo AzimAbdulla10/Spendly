@@ -1,5 +1,6 @@
 package com.example.spendly.ui.calendar
 
+import com.example.spendly.ui.components.screenHeaderRow
 import androidx.compose.runtime.setValue
 import com.example.spendly.ui.components.MonthHeader
 import com.example.spendly.data.formatMoney
@@ -122,7 +123,7 @@ fun CalendarScreen(
                     month = selectedMonth,
                     onMonthSelected = onMonthSelected,
                     today = today,
-                    modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp)
+                    modifier = Modifier.screenHeaderRow().padding(horizontal = 2.dp)
                 )
             }
 

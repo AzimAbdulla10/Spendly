@@ -1,5 +1,6 @@
 package com.example.spendly.ui.insights
 
+import com.example.spendly.ui.components.screenHeaderRow
 import com.example.spendly.ui.components.PeriodHeader
 import com.example.spendly.ui.components.MonthHeader
 import androidx.compose.ui.semantics.Role
@@ -205,7 +206,7 @@ fun InsightsScreen(
         ) {
             // The period between its arrows: months in Monthly, weeks in Weekly
             item {
-                val headerPadding = Modifier.padding(horizontal = 2.dp, vertical = 2.dp)
+                val headerPadding = Modifier.screenHeaderRow().padding(horizontal = 2.dp)
                 if (isMonthlySelected) {
                     MonthHeader(
                         month = selectedMonth,

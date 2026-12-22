@@ -1,5 +1,6 @@
 package com.example.spendly.ui.components
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -25,6 +26,9 @@ import com.example.spendly.ui.theme.SpendlyTheme
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 
+/** Where every screen's title row sits: the same distance down and the same height, whatever is in it. */
+fun Modifier.screenHeaderRow(): Modifier = this.fillMaxWidth().padding(top = 8.dp).heightIn(min = 40.dp)
+
 /** Bento screen title: an optional round back button, a big bold title, then any trailing actions. */
 @Composable
 fun ScreenHeader(
@@ -35,9 +39,7 @@ fun ScreenHeader(
 ) {
     val colors = SpendlyTheme.colors
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp),
+        modifier = modifier.screenHeaderRow(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
