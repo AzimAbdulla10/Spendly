@@ -1,5 +1,7 @@
 package com.example.spendly.ui.insights
 
+import com.example.spendly.ui.components.PeriodHeader
+import com.example.spendly.ui.components.MonthHeader
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
 import com.example.spendly.data.formatMoney
@@ -45,12 +47,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -72,7 +71,6 @@ import com.example.spendly.ui.components.SpendlyCard
 import com.example.spendly.ui.components.DockClearance
 import com.example.spendly.ui.components.LocalToday
 import com.example.spendly.ui.components.stitchCategoryColors
-import com.example.spendly.ui.theme.CalendarToday
 import com.example.spendly.ui.theme.SpaceGroteskFontFamily
 import com.example.spendly.ui.theme.SpendlyTheme
 import com.example.spendly.ui.theme.getIcon
@@ -80,7 +78,6 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import com.example.spendly.ui.components.GlassSegmentedControl
-import com.example.spendly.ui.components.MonthPickerMenu
 import androidx.compose.runtime.mutableIntStateOf
 import com.example.spendly.ui.components.WeekPickerMenu
 import com.example.spendly.ui.components.weekLabel
@@ -122,10 +119,8 @@ fun InsightsScreen(
             onWeeklyShown()
         }
     }
-    var monthPickerOpen by remember { mutableStateOf(false) }
     // Weekly mode: 0 is the last 7 days, 1 the 7 days before that, and so on
     var weekOffset by remember { mutableIntStateOf(0) }
-    var weekPickerOpen by remember { mutableStateOf(false) }
 
     val today = LocalToday.current
 
@@ -137,12 +132,6 @@ fun InsightsScreen(
         } else {
             transactions.filter { !it.date.isBefore(weekStart) && !it.date.isAfter(weekEnd) }
         }
-    }
-
-    val periodLabel = if (isMonthlySelected) {
-        selectedMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy"))
-    } else {
-        weekLabel(weekOffset, today)
     }
 
     val periodTotal = periodTransactions.sumMoney { it.spend }
@@ -214,79 +203,36 @@ fun InsightsScreen(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Period & Cadence Selector Control
+            // The period between its arrows: months in Monthly, weeks in Weekly
             item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 2.dp, vertical = 2.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Period pill: a month picker in Monthly, a week picker in Weekly. It gives way
-                    // to the Monthly / Weekly switch when space runs short
-                    Box(Modifier.weight(1f, fill = false)) {
-                    Surface(
-                        onClick = { if (isMonthlySelected) monthPickerOpen = true else weekPickerOpen = true },
-                        shape = RoundedCornerShape(12.dp),
-                        color = colors.container,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, colors.border)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.CalendarToday,
-                                contentDescription = null,
-                                tint = colors.textSecondary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = periodLabel,
-                                fontFamily = SpaceGroteskFontFamily,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = colors.textPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false)
-                            )
-                            Icon(
-                                imageVector = Icons.Default.KeyboardArrowDown,
-                                contentDescription = null,
-                                tint = colors.textSecondary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
+                val headerPadding = Modifier.padding(horizontal = 2.dp, vertical = 2.dp)
+                if (isMonthlySelected) {
+                    MonthHeader(
+                        month = selectedMonth,
+                        onMonthSelected = onMonthSelected,
+                        today = today,
+                        modifier = headerPadding
+                    )
+                } else {
+                    PeriodHeader(
+                        period = weekOffset,
+                        label = { weekLabel(it, today) },
+                        unit = "week",
+                        hasNext = weekOffset > 0,
+                        onPrevious = { weekOffset++ },
+                        onNext = { weekOffset-- },
+                        modifier = headerPadding
+                    ) { expanded, close ->
+                        WeekPickerMenu(
+                            expanded = expanded,
+                            selectedOffset = weekOffset,
+                            onDismiss = close,
+                            onSelect = {
+                                weekOffset = it
+                                close()
+                            }
+                        )
                     }
-                    MonthPickerMenu(
-                        expanded = monthPickerOpen,
-                        selected = selectedMonth,
-                        onDismiss = { monthPickerOpen = false },
-                        onSelect = {
-                            onMonthSelected(it)
-                            monthPickerOpen = false
-                        }
-                    )
-                    WeekPickerMenu(
-                        expanded = weekPickerOpen,
-                        selectedOffset = weekOffset,
-                        onDismiss = { weekPickerOpen = false },
-                        onSelect = {
-                            weekOffset = it
-                            weekPickerOpen = false
-                        }
-                    )
-                    }
-
-                    // Monthly vs Weekly: one full-height pill slides to the selected half
-                    GlassSegmentedControl(
-                        items = listOf(true to "Monthly", false to "Weekly"),
-                        selected = isMonthlySelected,
-                        onSelect = { isMonthlySelected = it }
-                    )
                 }
             }
 
@@ -295,7 +241,19 @@ fun InsightsScreen(
                 TintedTile(tint = colors.tint(Emerald), shape = RoundedCornerShape(24.dp)) {
                     val tile = SpendlyTheme.colors
                     Column(modifier = Modifier.padding(20.dp)) {
-                        Text(text = "Spent", fontSize = 13.sp, color = tile.textSecondary)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(text = "Spent", fontSize = 13.sp, color = tile.textSecondary)
+                            // Monthly vs Weekly: one full-height pill slides to the selected half
+                            GlassSegmentedControl(
+                                items = listOf(true to "Monthly", false to "Weekly"),
+                                selected = isMonthlySelected,
+                                onSelect = { isMonthlySelected = it }
+                            )
+                        }
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = formatMoney(currencySymbol, periodTotal, 2),
