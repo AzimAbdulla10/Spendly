@@ -818,7 +818,7 @@ private fun HeatPopup(
         ) {
             Text(title, fontSize = 12.sp, color = colors.textSecondary)
             Text(
-                text = formatMoney(currencySymbol, total, 2),
+                text = formatMoney(currencySymbol, total),
                 fontFamily = SpaceGroteskFontFamily,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
