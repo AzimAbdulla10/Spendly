@@ -306,7 +306,7 @@ fun InsightsScreen(
             item {
                 SpendlyCard(backgroundColor = colors.quiet.background, shape = RoundedCornerShape(24.dp)) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
+                        modifier = Modifier.padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Row(
