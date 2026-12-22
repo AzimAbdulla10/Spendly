@@ -339,12 +339,7 @@ fun SettingsScreen(
                                             color = colors.textPrimary
                                         )
                                         Text(
-                                            text = when (themeMode) {
-                                                "DARK" -> "Dark"
-                                                "BLACK" -> "True black, for OLED screens"
-                                                "LIGHT" -> "Light"
-                                                else -> "Follows the system"
-                                            },
+                                            text = "Auto follows your phone, Black suits OLED",
                                             fontSize = 12.sp,
                                             color = colors.textSecondary
                                         )
@@ -554,7 +549,7 @@ fun SettingsScreen(
                                             color = colors.textPrimary
                                         )
                                         Text(
-                                            text = if (hasSmsPermissions) "Allowed" else "Needed to read bank SMS",
+                                            text = "Needed to read bank SMS",
                                             fontSize = 12.sp,
                                             color = colors.textSecondary
                                         )
@@ -576,7 +571,7 @@ fun SettingsScreen(
                                                 modifier = Modifier.size(16.dp)
                                             )
                                             Text(
-                                                text = "Granted",
+                                                text = "Allowed",
                                                 fontSize = 13.sp,
                                                 fontWeight = FontWeight.Normal,
                                                 color = colors.textSecondary
