@@ -146,6 +146,17 @@ fun InsightsScreen(
     }
 
     val periodTotal = periodTransactions.sumMoney { it.spend }
+    // The same stretch one period earlier, to say whether this one is running higher or lower
+    val (earlierStart, earlierEnd) = if (isMonthlySelected) comparedDays(selectedMonth, today)
+        else weekStart.minusDays(7) to weekStart.minusDays(1)
+    val earlierTotal = remember(transactions, earlierStart, earlierEnd) {
+        transactions.filter { it.date in earlierStart..earlierEnd }.sumMoney { it.spend }
+    }
+    val earlierLabel = when {
+        !isMonthlySelected -> "the week before"
+        earlierEnd == YearMonth.from(earlierEnd).atEndOfMonth() -> earlierEnd.format(DateTimeFormatter.ofPattern("MMMM"))
+        else -> "by ${earlierEnd.format(DateTimeFormatter.ofPattern("d MMMM"))}"
+    }
     // A finished month averages over all its days; the current one over the days so far
     val elapsedUnits = when {
         !isMonthlySelected -> 7
@@ -305,6 +316,17 @@ fun InsightsScreen(
                             maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                         )
+                        // Nothing to compare with before the first recorded spending
+                        if (periodTotal > 0 && earlierTotal > 0) {
+                            val more = periodTotal - earlierTotal
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = "${formatMoney(currencySymbol, kotlin.math.abs(more))} ${if (more > 0) "more" else "less"} than $earlierLabel",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = if (more > 0) tile.tertiary else if (tile.isDark) tile.primary else tile.textSecondary
+                            )
+                        }
                     }
                 }
             }
@@ -881,3 +903,14 @@ private val HeatGap = 4.dp
 private val HeatRowLabel = 64.dp
 private val WeekCellHeight = 34.dp
 private val HeatCellShape = RoundedCornerShape(8.dp)
+
+/**
+ * The days [month] is compared with: the month before it, only as far as the same day while
+ * [month] is still running. On a month's last day that's the whole month before.
+ */
+internal fun comparedDays(month: YearMonth, today: LocalDate): Pair<LocalDate, LocalDate> {
+    val before = month.minusMonths(1)
+    val running = month == YearMonth.from(today) && today != month.atEndOfMonth()
+    val lastDay = if (running) today.dayOfMonth.coerceAtMost(before.lengthOfMonth()) else before.lengthOfMonth()
+    return before.atDay(1) to before.atDay(lastDay)
+}
