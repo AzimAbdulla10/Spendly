@@ -316,4 +316,24 @@ class SmsParserTest {
         val sms = "Your A/c XX1234 balance is Rs 9,000.00 after Rs 350.00 debited at Zara on 12-12-26"
         assertEquals(350.0, SmsParser.parse(sms)!!.amount, 0.001)
     }
+
+    @Test
+    fun parseSentFromAccount_isADebit() {
+        val hdfc = SmsParser.parse("Sent Rs.350.00\nFrom HDFC Bank A/C *1234\nTo UBER INDIA\nOn 12/12/26\nRef 634512345678\nNot You?\nCall 18000000000/SMS BLOCK UPI to 7300000000")!!
+        assertEquals(350.0, hdfc.amount, 0.001)
+        assertEquals("UBER INDIA", hdfc.merchant)
+        assertEquals(Category.TRANSPORT, hdfc.category)
+
+        val kotak = SmsParser.parse("Sent Rs.350.00 from Kotak Bank AC X1234 to uber.india@axisbank on 12-12-26.UPI Ref 634512345678. Not you, call us")!!
+        assertEquals(350.0, kotak.amount, 0.001)
+        assertEquals("Uber India", kotak.merchant)
+        assertEquals(Category.TRANSPORT, kotak.category)
+    }
+
+    @Test
+    fun parseUpiPhoneNumberAddress_leavesThePayeeForReview() {
+        val parsed = SmsParser.parse("Sent Rs.350.00 from Kotak Bank AC X1234 to 9800000000@ybl on 12-12-26.UPI Ref 634512345678.")!!
+        assertEquals(350.0, parsed.amount, 0.001)
+        assertFalse(parsed.isHighConfidence)
+    }
 }

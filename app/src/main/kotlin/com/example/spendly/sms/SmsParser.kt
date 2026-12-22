@@ -71,7 +71,8 @@ object SmsParser {
     )
 
     private val DEBIT_KEYWORDS = listOf(
-        "debited", "spent", "paid", "charged", "purchase", "txn of", "sent to", "withdrawn", "used at"
+        "debited", "spent", "paid", "charged", "purchase", "txn of", "sent to", "withdrawn", "used at",
+        "sent rs", "sent inr", "sent \u20B9"
     )
 
     // Money that hasn't left yet: an autopay notice, or a request waiting for approval
@@ -84,7 +85,7 @@ object SmsParser {
     // (a toll comes out of the FASTag balance, which was already counted when it was topped up)
     private const val MaxBodyLength = 2000
 
-    private val ACCOUNT_PATTERN = Pattern.compile("(?i)\\b(?:a/c|acct|account)\\b")
+    private val ACCOUNT_PATTERN = Pattern.compile("(?i)\\b(?:a/c|acct|account|ac\\s+[x*]*[0-9]{3,})\\b")
 
     // Regex for amounts with currency
     // Matches: $45.50, USD 45.50, INR 350.00, Rs. 350, EUR 18.50, etc. Commas may group by
@@ -95,6 +96,9 @@ object SmsParser {
 
     // The words just before an amount that make it what's left, not what was spent
     private val BALANCE_BEFORE = Regex("(?i)bal(?:ance)?\\.?\\s*(?:is|:|-)?\\s*$")
+
+    // A UPI address ("to uberindia@axisbank"): the part before the @ names the payee
+    private val UPI_ADDRESS = Regex("(?i)\\bto\\s+(?:vpa\\s+)?([a-z0-9._-]{2,30})@[a-z]+")
 
     // Regex for merchant extraction - ordered by precedence
     private val MERCHANT_PATTERNS = listOf(
@@ -199,6 +203,11 @@ object SmsParser {
     }
 
     private fun extractMerchant(text: String): String {
+        UPI_ADDRESS.find(text)?.let { match ->
+            val name = match.groupValues[1].replace(Regex("[._-]+"), " ").trim()
+            // A phone number as the address says nothing about who was paid
+            if (isValidMerchant(name)) return titled(name)
+        }
         for (pattern in MERCHANT_PATTERNS) {
             val matcher = pattern.matcher(text)
             if (matcher.find()) {
@@ -208,12 +217,15 @@ object SmsParser {
                     .replace(Regex("[^a-zA-Z0-9&'\\s]"), "")
                     .trim()
                 if (isValidMerchant(cleaned)) {
-                    return cleaned.split(" ").filter { it.isNotBlank() }.joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
+                    return titled(cleaned)
                 }
             }
         }
         return ""
     }
+
+    private fun titled(name: String): String =
+        name.split(" ").filter { it.isNotBlank() }.joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
 
     private fun isValidMerchant(candidate: String): Boolean {
         val lower = candidate.lowercase().trim()
