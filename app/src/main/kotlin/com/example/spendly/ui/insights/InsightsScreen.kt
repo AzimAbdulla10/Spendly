@@ -377,18 +377,17 @@ fun InsightsScreen(
                         }
 
                         // Ranked Category Items
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column {
                             activeCategories.forEach { (cat, amt) ->
                                 val pct = if (periodTotal > 0) (amt / periodTotal).toFloat() else 0f
                                 val catColor = rankShade(activeCategories.indexOfFirst { it.key == cat }, activeCategories.size)
 
                                 Column(
                                     // A category's own screen covers a month, so only a month's rows open it
-                                    modifier = if (isMonthlySelected) {
-                                        Modifier
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .clickable(onClickLabel = "Show expenses", role = Role.Button) { onCategoryClick(cat) }
-                                    } else Modifier,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable(enabled = isMonthlySelected, onClickLabel = "Show expenses", role = Role.Button) { onCategoryClick(cat) }
+                                        .padding(vertical = 6.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Row(
