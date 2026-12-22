@@ -27,15 +27,15 @@ https://github.com/user-attachments/assets/2452b959-6baa-410a-b77b-9c195d9d205b
 
 **Tracking**
 - Add an expense in one screen: an item name, a date, an amount keypad and a category. The same screen edits or deletes an expense later, and a delete can be undone for a few seconds.
-- Start typing an item and Spendly suggests ones you have bought before; a tap fills in the item, its category and its last amount.
+- Start typing an item and Spendly suggests ones you have bought before; a tap fills in the item, its category and its last amount. For anything new, the category follows the words ("Uber" is Transport) until you choose one.
 - Say who an expense is for: just you, a split bill where only your share counts, something someone will pay you back for, or something already paid back. Home shows how much is still owed to you, and Activity marks it paid in one tap.
 - Every expense keeps the currency it was paid in. Add expense remembers the last currency you used, so it follows you when you travel, and totals are shown in one display currency chosen in Settings. Each expense in another currency stores the exchange rate of its own day, so past totals don't move when rates do.
 - An optional monthly budget, with what is left of it shown on Home.
 
 **Seeing where the money goes**
-- Home opens on the current month, with arrows to step through months and a month picker for longer jumps. It shows the month's total against the budget, a tappable week tile, the three biggest categories and recent expenses.
-- Activity lists every expense by day, newest first, with day totals, search and filters for category and for expenses that need review. A search or filter shows how many expenses it found and what they come to.
-- Calendar shows a month grid with each day shaded by how much was spent, and the expenses for the selected date. An expense can be added straight onto a past day.
+- Home opens on the current month, with arrows to step through months and a month picker for longer jumps. It shows the month's total against the budget, a ring for the leading category that opens its expenses, a tappable tile for the last seven days, the three biggest categories and recent expenses.
+- Activity lists every expense by day, newest first, with day totals, a total for each earlier month, search and filters for category and for expenses that need review. A search or filter shows how many expenses it found and what they come to.
+- Calendar shows a month grid with each day shaded by how much was spent, a dot on today, and the expenses for the selected date. An expense can be added straight onto a past day.
 - Insights has a six-month or seven-day trend chart with the category breakdown, and says how much more or less you have spent than by the same day last month. Tapping a category there or on Home opens its expenses. In Weekly mode a grid in the style of GitHub's contribution graph shows the week by day and time of day.
 
 **Bank SMS**
