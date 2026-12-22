@@ -1,5 +1,7 @@
 package com.example.spendly.ui.home
 
+import androidx.compose.runtime.setValue
+import com.example.spendly.ui.components.MonthHeader
 import com.example.spendly.data.formatMoney
 import com.example.spendly.data.sumMoney
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -32,14 +34,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import com.example.spendly.ui.theme.ChevronLeft
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.material3.Surface
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
@@ -70,10 +64,7 @@ import com.example.spendly.ui.components.animateAmountAsState
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import com.example.spendly.ui.components.MonthPickerMenu
 import java.time.YearMonth
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -170,57 +161,12 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Arrows step a month at a time, as on Calendar; the month's name opens the
-                    // grid to jump further. Home doesn't go past the current month
-                    var monthPickerOpen by remember { mutableStateOf(false) }
-                    val atCurrentMonth = !selectedMonth.isBefore(YearMonth.from(today))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        MonthStepButton(
-                            icon = Icons.Default.ChevronLeft,
-                            label = "Previous month",
-                            enabled = true,
-                            onClick = { onMonthSelected(selectedMonth.minusMonths(1)) }
-                        )
-                        Box {
-                            AnimatedContent(
-                                targetState = selectedMonth,
-                                transitionSpec = { fadeIn(Motion.fadeInAfter()) togetherWith fadeOut(Motion.fadeOutFirst()) },
-                                label = "homeMonthTitle",
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable(onClickLabel = "Choose month") { monthPickerOpen = true }
-                                    .padding(horizontal = 4.dp, vertical = 2.dp)
-                            ) { month ->
-                                Text(
-                                    text = month.format(DateTimeFormatter.ofPattern("MMMM yyyy")),
-                                    modifier = Modifier.semantics { heading() },
-                                    fontFamily = SpaceGroteskFontFamily,
-                                    fontSize = 24.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.textPrimary,
-                                    letterSpacing = (-0.2).sp
-                                )
-                            }
-                            MonthPickerMenu(
-                                expanded = monthPickerOpen,
-                                selected = selectedMonth,
-                                onDismiss = { monthPickerOpen = false },
-                                onSelect = {
-                                    onMonthSelected(it)
-                                    monthPickerOpen = false
-                                }
-                            )
-                        }
-                        MonthStepButton(
-                            icon = Icons.Default.ChevronRight,
-                            label = "Next month",
-                            enabled = !atCurrentMonth,
-                            onClick = { onMonthSelected(selectedMonth.plusMonths(1)) }
-                        )
-                    }
+                    MonthHeader(
+                        month = selectedMonth,
+                        onMonthSelected = onMonthSelected,
+                        today = today,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
 
                     Box(
                         modifier = Modifier
@@ -798,29 +744,6 @@ private fun rememberSoftRise(tiles: Int): List<Animatable<Float, AnimationVector
 private fun Modifier.softRise(progress: Animatable<Float, AnimationVector1D>): Modifier = graphicsLayer {
     alpha = progress.value
     translationY = 12.dp.toPx() * (1f - progress.value)
-}
-
-/** A round arrow beside Home's month title, matching Calendar's; dimmed when there's nowhere to go. */
-@Composable
-private fun MonthStepButton(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
-    val colors = SpendlyTheme.colors
-    Surface(
-        modifier = Modifier.size(32.dp),
-        shape = CircleShape,
-        color = colors.container,
-        border = BorderStroke(1.dp, colors.border),
-        enabled = enabled,
-        onClick = onClick
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                icon,
-                contentDescription = label,
-                tint = if (enabled) colors.textSecondary else colors.textMuted.copy(alpha = 0.4f),
-                modifier = Modifier.size(18.dp)
-            )
-        }
-    }
 }
 
 /** The budget bar once the month's spend has passed the budget. */
