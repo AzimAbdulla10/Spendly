@@ -94,6 +94,9 @@ object SmsParser {
         "(?i)(?:(USD|EUR|GBP|INR|Rs\\.?|CAD|AUD|CHF|SGD|AED|\\$|€|£|₹)\\s*([0-9]+(?:,[0-9]{2,3})*(?:\\.[0-9]{1,2})?)|([0-9]+(?:,[0-9]{2,3})*(?:\\.[0-9]{1,2})?)\\s*(USD|EUR|GBP|INR|Rs\\.?|CAD|AUD|CHF|SGD|AED))"
     )
 
+    // "debited by 350.0", with no currency
+    private val BARE_AMOUNT = Regex("(?i)\\bdebited (?:by|for|with) ([0-9]+(?:,[0-9]{2,3})*(?:\\.[0-9]{1,2})?)(?![0-9])")
+
     // The words just before an amount that make it what's left, not what was spent
     private val BALANCE_BEFORE = Regex("(?i)bal(?:ance)?\\.?\\s*(?:is|:|-)?\\s*$")
 
@@ -144,14 +147,17 @@ object SmsParser {
 
         // 4. Extract Amount & Currency: the first one that isn't the balance
         val amountMatcher = AMOUNT_PATTERN.matcher(trimmed)
-        do {
-            if (!amountMatcher.find()) return null
-        } while (BALANCE_BEFORE.containsMatchIn(trimmed.substring(0, amountMatcher.start())))
+        var found = amountMatcher.find()
+        while (found && BALANCE_BEFORE.containsMatchIn(trimmed.substring(0, amountMatcher.start()))) found = amountMatcher.find()
 
         var rawCurrency: String? = null
         var rawAmount: String? = null
 
-        if (amountMatcher.group(1) != null) {
+        if (!found) {
+            // Some Indian banks write the amount alone
+            rawCurrency = "INR"
+            rawAmount = BARE_AMOUNT.find(trimmed)?.groupValues?.get(1)
+        } else if (amountMatcher.group(1) != null) {
             rawCurrency = amountMatcher.group(1)
             rawAmount = amountMatcher.group(2)
         } else if (amountMatcher.group(3) != null) {

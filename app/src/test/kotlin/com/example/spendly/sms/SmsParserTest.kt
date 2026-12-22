@@ -336,4 +336,13 @@ class SmsParserTest {
         assertEquals(350.0, parsed.amount, 0.001)
         assertFalse(parsed.isHighConfidence)
     }
+
+    @Test
+    fun parseDebitWithNoCurrency_isInRupees() {
+        val parsed = SmsParser.parse("Dear UPI user A/C X1234 debited by 350.0 on date 12Dec26 trf to UBER INDIA Refno 634512345678. If not u? call 1800000000. -SBI")!!
+        assertEquals(350.0, parsed.amount, 0.001)
+        assertEquals("INR", parsed.currency)
+        assertEquals("UBER INDIA", parsed.merchant)
+        assertEquals(Category.TRANSPORT, parsed.category)
+    }
 }
