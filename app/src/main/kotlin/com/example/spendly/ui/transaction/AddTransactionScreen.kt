@@ -1,5 +1,12 @@
 package com.example.spendly.ui.transaction
 
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.ime
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
 import com.example.spendly.data.formatMoney
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Add
@@ -142,6 +149,8 @@ fun AddTransactionScreen(
     prefillCategory: Category? = null,
     initialDate: LocalDate = LocalDate.now(),
     editing: Transaction? = null,
+    // Every expense so far, newest first, to suggest items from
+    past: List<Transaction> = emptyList(),
     // The display currency, and the one a new expense starts in (the last one used)
     defaultCurrency: String = "INR",
     spendingCurrency: String = defaultCurrency,
@@ -192,6 +201,11 @@ fun AddTransactionScreen(
         label = "categoryAccent"
     )
     var item by rememberSaveable { mutableStateOf(editing?.item.orEmpty()) }
+    // Past items to pick from, shown in place of the date row while the keyboard is up for the item
+    var typingItem by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    val keyboardUp = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val suggestions = remember(past, item) { if (editing == null) suggestItems(past, item) else emptyList() }
 
     // Height the screen doesn't need, measured at the spacer above the keypad; up to
     // MaxAmountRoom of it goes to the amount
@@ -354,7 +368,13 @@ fun AddTransactionScreen(
                 BasicTextField(
                     value = item,
                     onValueChange = { item = it },
-                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Item" },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { typingItem = it.isFocused }
+                        .semantics { contentDescription = "Item" },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                     textStyle = TextStyle(
                         fontFamily = GeistFontFamily,
                         fontSize = 14.sp,
@@ -374,8 +394,39 @@ fun AddTransactionScreen(
                 )
             }
 
-            // When it was spent, and for an SMS expense who was paid
-            Row(
+            // When it was spent, and for an SMS expense who was paid; past items while one is typed
+            if (typingItem && keyboardUp && suggestions.isNotEmpty()) {
+                // One tap fills in the item, its category and, if none is typed yet, the amount
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    suggestions.forEach { before ->
+                        Text(
+                            text = "${before.item.trim()} \u00B7 ${money(currencySymbol(before.currency), before.amount)}",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable(role = Role.Button) {
+                                    item = before.item.trim()
+                                    selectedCategory = before.category
+                                    if (parsedAmount == 0.0) {
+                                        amountStr = typedAmount(before.amount)
+                                        currency = before.currency
+                                        manualRate = null
+                                    }
+                                    focusManager.clearFocus()
+                                }
+                                .background(colors.container)
+                                .border(1.dp, colors.border, RoundedCornerShape(14.dp))
+                                .padding(horizontal = 12.dp, vertical = 8.dp)
+                        )
+                    }
+                }
+            } else Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -990,7 +1041,7 @@ private fun WhoIsThisForSheet(
         )
     }
     var shareText by rememberSaveable {
-        mutableStateOf(current.myShare?.let(::shareInput) ?: equalShare(amount, people)?.let(::shareInput).orEmpty())
+        mutableStateOf(current.myShare?.let(::typedAmount) ?: equalShare(amount, people)?.let(::typedAmount).orEmpty())
     }
     val equal = equalShare(amount, people)
     // Typed over the equal share: kept until the count changes
@@ -1040,7 +1091,7 @@ private fun WhoIsThisForSheet(
                     Text("Split between", fontSize = 14.sp, color = colors.textSecondary, modifier = Modifier.weight(1f))
                     StepButton(Icons.Default.Remove, "Fewer people", enabled = people > 2) {
                         people--
-                        equalShare(amount, people)?.let { shareText = shareInput(it) }
+                        equalShare(amount, people)?.let { shareText = typedAmount(it) }
                     }
                     Text(
                         text = "$people people",
@@ -1052,7 +1103,7 @@ private fun WhoIsThisForSheet(
                     )
                     StepButton(Icons.Default.Add, "More people", enabled = people < MaxPeople) {
                         people++
-                        equalShare(amount, people)?.let { shareText = shareInput(it) }
+                        equalShare(amount, people)?.let { shareText = typedAmount(it) }
                     }
                 }
                 Row(
@@ -1136,8 +1187,8 @@ private const val MaxPeople = 20
 private fun equalShare(amount: Double, people: Int): Double? =
     if (amount > 0) kotlin.math.round(amount / people * 100) / 100 else null
 
-/** A share as it's typed in the field: no trailing zeros. */
-private fun shareInput(value: Double): String =
+/** An amount as it's typed in a field: no trailing zeros. */
+private fun typedAmount(value: Double): String =
     String.format(Locale.US, "%.2f", value).removeSuffix("00").removeSuffix(".")
 
 /** A round − or + button for the people count. */

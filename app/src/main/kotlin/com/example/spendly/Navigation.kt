@@ -385,6 +385,7 @@ fun MainNavigation(
                                 AddTransactionScreen(
                                     prefillAmount = key.prefillAmount,
                                     prefillCategory = key.category?.let { name -> Category.entries.firstOrNull { it.name == name } },
+                                    past = transactions,
                                     initialDate = key.date?.let { LocalDate.parse(it) } ?: today,
                                     defaultCurrency = defaultCurrency,
                                     spendingCurrency = spendingCurrency,
