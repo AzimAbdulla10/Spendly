@@ -1,5 +1,6 @@
 package com.example.spendly.ui.settings
 
+import com.example.spendly.ui.components.GroupedAmount
 import com.example.spendly.ui.components.popupFieldColors
 import com.example.spendly.data.formatMoney
 import android.content.pm.ApplicationInfo
@@ -790,6 +791,7 @@ fun SettingsScreen(
                         singleLine = true,
                         prefix = { Text(currencySymbol(defaultCurrency)) },
                         placeholder = { Text("No budget") },
+                        visualTransformation = GroupedAmount(currencySymbol(defaultCurrency)),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         shape = RoundedCornerShape(14.dp),
                         colors = popupFieldColors()
