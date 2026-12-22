@@ -1,5 +1,7 @@
 package com.example.spendly.ui.calendar
 
+import androidx.compose.runtime.setValue
+import com.example.spendly.ui.components.MonthHeader
 import com.example.spendly.data.formatMoney
 import com.example.spendly.data.sumMoney
 import com.example.spendly.data.model.spend
@@ -26,20 +28,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.FreeBreakfast
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -120,69 +118,12 @@ fun CalendarScreen(
         ) {
             // Month Switcher
             item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 2.dp, vertical = 2.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Surface(
-                            modifier = Modifier.size(32.dp),
-                            shape = CircleShape,
-                            color = colors.container,
-                            border = androidx.compose.foundation.BorderStroke(1.dp, colors.border),
-                            onClick = { onMonthSelected(selectedMonth.minusMonths(1)) }
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    Icons.Default.ChevronLeft,
-                                    contentDescription = "Previous month",
-                                    tint = colors.textSecondary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-
-                        AnimatedContent(
-                            targetState = selectedMonth,
-                            transitionSpec = { fadeIn(Motion.fadeInAfter()) togetherWith fadeOut(Motion.fadeOutFirst()) },
-                            label = "calendarTitle"
-                        ) { month ->
-                            Text(
-                                text = month.format(DateTimeFormatter.ofPattern("MMMM yyyy")),
-                                modifier = Modifier.semantics { heading() },
-                                fontFamily = SpaceGroteskFontFamily,
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.textPrimary,
-                                letterSpacing = (-0.2).sp
-                            )
-                        }
-
-                        Surface(
-                            modifier = Modifier.size(32.dp),
-                            shape = CircleShape,
-                            color = colors.container,
-                            border = androidx.compose.foundation.BorderStroke(1.dp, colors.border),
-                            enabled = selectedMonth < YearMonth.from(today),
-                            onClick = { onMonthSelected(selectedMonth.plusMonths(1)) }
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    Icons.Default.ChevronRight,
-                                    contentDescription = "Next month",
-                                    tint = colors.textSecondary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                    }
-                }
+                MonthHeader(
+                    month = selectedMonth,
+                    onMonthSelected = onMonthSelected,
+                    today = today,
+                    modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp)
+                )
             }
 
             // Monthly Calendar Card
