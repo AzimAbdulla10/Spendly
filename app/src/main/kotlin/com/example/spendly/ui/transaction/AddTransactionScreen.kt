@@ -1,5 +1,6 @@
 package com.example.spendly.ui.transaction
 
+import com.example.spendly.ui.components.popupFieldColors
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardActions
@@ -990,6 +991,8 @@ private fun CurrencySheet(
                         singleLine = true,
                         prefix = { Text(currencySymbol(displayCurrency)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = popupFieldColors(),
                         modifier = Modifier.weight(1f)
                     )
                 }
