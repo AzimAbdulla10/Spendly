@@ -645,7 +645,7 @@ private fun WeekTile(
                 )
             }
             Text(
-                text = "${formatMoney(currencySymbol, weeklySpending.sum())} this week",
+                text = "${formatMoney(currencySymbol, weeklySpending.sum())} \u00B7 last 7 days",
                 fontSize = 11.sp,
                 color = tile.textMuted,
                 // One line, so the bars below keep their room
