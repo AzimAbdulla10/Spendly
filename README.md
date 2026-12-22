@@ -38,7 +38,7 @@ https://github.com/user-attachments/assets/2452b959-6baa-410a-b77b-9c195d9d205b
 - Insights has a six-month or seven-day trend chart with the category breakdown. In Weekly mode a grid in the style of GitHub's contribution graph shows the week by day and time of day.
 
 **Bank SMS**
-- Incoming SMS, and the last 90 days of the inbox on request, are parsed on the device with regular expressions. Only debits that name an account (`a/c`, `acct` or `account`) are recorded. Credits, card and wallet alerts, FASTag messages and texts from ordinary phone numbers are skipped.
+- Incoming SMS, and the last 90 days of the inbox on request, are parsed on the device with regular expressions. Only debits that name an account (`a/c`, `acct` or `account`) are recorded. Payments that failed, were reversed or are only due later, credits, card and wallet alerts, FASTag messages and texts from ordinary phone numbers are skipped.
 - Common Indian merchants are categorised automatically, and changing a payee's category is remembered for its next SMS.
 - Expenses Spendly is unsure about are marked for review and can be confirmed with one tap, or all at once.
 - A notification confirms each recorded expense, and tapping it opens that expense.
