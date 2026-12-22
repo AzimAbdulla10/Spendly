@@ -130,6 +130,7 @@ fun MainNavigation(
     )
 
     val transactions by vm.transactions.collectAsStateWithLifecycle()
+    val hasAnyExpenses by vm.hasAnyExpenses.collectAsStateWithLifecycle()
     val recentTransactions by vm.recentTransactions.collectAsStateWithLifecycle()
     val monthlyTotal by vm.monthlyTotal.collectAsStateWithLifecycle()
     val monthAbroad by vm.monthAbroad.collectAsStateWithLifecycle()
@@ -280,7 +281,7 @@ fun MainNavigation(
                                 monthAbroad = monthAbroad,
                                 monthlyBudget = monthlyBudget,
                                 transactionCount = remember(transactions, selectedMonth) { transactions.count { YearMonth.from(it.date) == selectedMonth && it.spend > 0 } },
-                                hasAnyExpenses = transactions.isNotEmpty(),
+                                hasAnyExpenses = hasAnyExpenses,
                                 recentTransactions = recentTransactions,
                                 reviewCount = reviewCount,
                                 weeklySpending = weeklySpending,

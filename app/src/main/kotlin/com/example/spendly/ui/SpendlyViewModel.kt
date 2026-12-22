@@ -90,7 +90,25 @@ class SpendlyViewModel(
     private val _selectedMonth = MutableStateFlow(YearMonth.now())
     val selectedMonth: StateFlow<YearMonth> = _selectedMonth.asStateFlow()
 
-    val transactions: StateFlow<List<Transaction>> = repository.getAllTransactions()
+    // Null until the first read, so a slow start isn't mistaken for having no expenses
+    private val loaded: StateFlow<List<Transaction>?> = repository.getAllTransactions()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = null
+        )
+
+    /** False only once it's known that nothing is recorded, which is when Home says how to start. */
+    val hasAnyExpenses: StateFlow<Boolean> = loaded
+        .map { it == null || it.isNotEmpty() }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = true
+        )
+
+    val transactions: StateFlow<List<Transaction>> = loaded
+        .map { it.orEmpty() }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
@@ -174,7 +192,6 @@ class SpendlyViewModel(
             initialValue = List(7) { 0.0 }
         )
 
-    /** Saves an expense on [date]; one for today gets the time too, a backdated one has none. */
     /**
      * Saves an expense on [date] in [currency]; one for today gets the time too, a backdated one
      * has none. [manualRate] is a rate the user typed, kept as it is.
