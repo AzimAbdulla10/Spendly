@@ -359,6 +359,7 @@ fun HomeScreen(
                 ) {
                     TopCategoryTile(
                         categoryTotals = categoryTotals,
+                        onCategoryClick = onCategoryClick,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
@@ -540,9 +541,9 @@ fun HomeScreen(
     }
 }
 
-/** The month's biggest category as a ring closing to its share. */
+/** The month's biggest category as a ring closing to its share; a tap opens its expenses. */
 @Composable
-private fun TopCategoryTile(categoryTotals: Map<Category, Double>, modifier: Modifier) {
+private fun TopCategoryTile(categoryTotals: Map<Category, Double>, onCategoryClick: (Category) -> Unit, modifier: Modifier) {
     val colors = SpendlyTheme.colors
     val total = categoryTotals.values.sum()
     val top = categoryTotals.maxByOrNull { it.value }?.takeIf { it.value > 0 }
@@ -557,6 +558,7 @@ private fun TopCategoryTile(categoryTotals: Map<Category, Double>, modifier: Mod
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .clickable(enabled = top != null, onClickLabel = "Show expenses", role = Role.Button) { top?.let { onCategoryClick(it.key) } }
                 .padding(16.dp)
                 // One stop for TalkBack: the ring alone means nothing
                 .clearAndSetSemantics {
