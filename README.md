@@ -34,9 +34,9 @@ https://github.com/user-attachments/assets/2452b959-6baa-410a-b77b-9c195d9d205b
 
 **Seeing where the money goes**
 - Home opens on the current month, with arrows to step through months and a month picker for longer jumps. It shows the month's total against the budget, a tappable week tile, the three biggest categories and recent expenses.
-- Activity lists every expense by day, newest first, with day totals, search and filters for category and for expenses that need review.
+- Activity lists every expense by day, newest first, with day totals, search and filters for category and for expenses that need review. A search or filter shows how many expenses it found and what they come to.
 - Calendar shows a month grid with each day shaded by how much was spent, and the expenses for the selected date. An expense can be added straight onto a past day.
-- Insights has a six-month or seven-day trend chart with the category breakdown. In Weekly mode a grid in the style of GitHub's contribution graph shows the week by day and time of day.
+- Insights has a six-month or seven-day trend chart with the category breakdown, and says how much more or less you have spent than by the same day last month. Tapping a category there or on Home opens its expenses. In Weekly mode a grid in the style of GitHub's contribution graph shows the week by day and time of day.
 
 **Bank SMS**
 - Incoming SMS, and the last 90 days of the inbox on request, are parsed on the device with regular expressions. Only debits that name an account (`a/c`, `acct` or `account`) are recorded. Payments that failed, were reversed or are only due later, credits, card and wallet alerts, FASTag messages and texts from ordinary phone numbers are skipped.
