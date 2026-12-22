@@ -758,6 +758,8 @@ private fun BudgetBar(used: () -> Float, pace: Float?, paceLabel: String, fill: 
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val width = maxWidth
         val markX = width * (pace ?: 0f)
+        // Room for "Day 22" at any font size
+        val labelWidth = with(LocalDensity.current) { 11.sp.toDp() * 4 }
         Column {
             if (pace != null) {
                 Text(
@@ -769,8 +771,8 @@ private fun BudgetBar(used: () -> Float, pace: Float?, paceLabel: String, fill: 
                     modifier = Modifier
                         .padding(bottom = 4.dp)
                         // Centred over the mark, kept inside the tile at either end
-                        .offset { IntOffset((markX.roundToPx() - 22.dp.roundToPx()).coerceIn(0, (width - 44.dp).roundToPx()), 0) }
-                        .width(44.dp),
+                        .offset { IntOffset((markX - labelWidth / 2).roundToPx().coerceIn(0, (width - labelWidth).roundToPx()), 0) }
+                        .width(labelWidth),
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
             }
