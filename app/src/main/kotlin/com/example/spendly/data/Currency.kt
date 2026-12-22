@@ -37,3 +37,15 @@ fun formatMoney(symbol: String, amount: Double, decimals: Int = 0): String {
     val sign = if (amount < 0) "-" else ""
     return symbol + sign + "$lakhs,${digits.takeLast(3)}".replace(',', marks.groupingSeparator) + text.removePrefix(whole)
 }
+
+/**
+ * An amount while it's being typed: the same digits and point, with commas in the whole part,
+ * grouped as [formatMoney] groups them for [symbol].
+ */
+fun groupTyped(symbol: String, typed: String): String {
+    val whole = typed.substringBefore('.')
+    if (whole.length <= 3) return typed
+    val step = if (symbol == "\u20B9") 2 else 3
+    val head = whole.dropLast(3).reversed().chunked(step).joinToString(",").reversed()
+    return "$head,${whole.takeLast(3)}${typed.removePrefix(whole)}"
+}

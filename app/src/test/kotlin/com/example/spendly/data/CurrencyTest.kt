@@ -21,4 +21,16 @@ class CurrencyTest {
         assertEquals("$113,511", formatMoney("$", 113_511.0))
         assertEquals("AED 1,250,000.50", formatMoney("AED ", 1_250_000.5, 2))
     }
+
+    @Test
+    fun typedAmounts_keepWhatWasTyped_withCommasInTheWholePart() {
+        assertEquals("", groupTyped("\u20B9", ""))
+        assertEquals("999", groupTyped("\u20B9", "999"))
+        assertEquals("1,234", groupTyped("\u20B9", "1234"))
+        assertEquals("1,23,456", groupTyped("\u20B9", "123456"))
+        assertEquals("1,23,456.5", groupTyped("\u20B9", "123456.5"))
+        assertEquals("1,234.", groupTyped("\u20B9", "1234."))
+        assertEquals("12,34,56,789", groupTyped("\u20B9", "123456789"))
+        assertEquals("123,456.50", groupTyped("$", "123456.50"))
+    }
 }
