@@ -1,5 +1,6 @@
 package com.example.spendly.ui.settings
 
+import com.example.spendly.data.formatMoney
 import android.content.pm.ApplicationInfo
 import com.example.spendly.data.ImportResult
 import android.net.Uri
@@ -363,7 +364,7 @@ fun SettingsScreen(
                             SettingsRow(
                                 icon = Icons.Default.Flag,
                                 title = "Monthly budget",
-                                subtitle = if (monthlyBudget > 0) "${currencySymbol(defaultCurrency)}${String.format("%,.0f", monthlyBudget)} a month" else "Not set",
+                                subtitle = if (monthlyBudget > 0) "${formatMoney(currencySymbol(defaultCurrency), monthlyBudget)} a month" else "Not set",
                                 onClick = { showBudgetDialog = true }
                             )
 

@@ -1,5 +1,6 @@
 package com.example.spendly.ui.categories
 
+import com.example.spendly.data.formatMoney
 import com.example.spendly.data.sumMoney
 import com.example.spendly.data.model.spend
 import kotlin.math.roundToInt
@@ -450,4 +451,4 @@ private fun EmptyState(title: String, body: String) {
 }
 
 private fun formatAmount(symbol: String, amount: Double): String =
-    "$symbol${String.format("%,.2f", amount)}"
+    formatMoney(symbol, amount, 2)

@@ -1,5 +1,6 @@
 package com.example.spendly.ui.components
 
+import com.example.spendly.data.formatMoney
 import com.example.spendly.data.foreignSymbol
 import com.example.spendly.data.model.converted
 import com.example.spendly.data.model.isForeign
@@ -180,7 +181,7 @@ fun TransactionItem(
             // Always the amount as it was paid, in its own currency; totals do the converting
             val ownSymbol = if (transaction.isForeign) foreignSymbol(transaction.currency) else currencySymbol(transaction.currency)
             Text(
-                text = "$ownSymbol${String.format("%,.2f", transaction.amount)}",
+                text = formatMoney(ownSymbol, transaction.amount, 2),
                 fontFamily = SpaceGroteskFontFamily,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
@@ -191,12 +192,12 @@ fun TransactionItem(
             if (transaction.status != TransactionStatus.NEEDS_REVIEW) {
                 // What happens to the money, in one caption: owed is amber, settled is quiet
                 val caption = when {
-                    transaction.owed && transaction.myShare != null -> "$ownSymbol${String.format("%,.0f", transaction.ownOwed)} owed"
+                    transaction.owed && transaction.myShare != null -> "${formatMoney(ownSymbol, transaction.ownOwed)} owed"
                     transaction.owed -> "Owed back"
-                    transaction.myShare != null -> "My share $ownSymbol${String.format("%,.0f", transaction.ownSpend)}"
+                    transaction.myShare != null -> "My share ${formatMoney(ownSymbol, transaction.ownSpend)}"
                     transaction.paidBack -> "Paid back"
                     // In another currency: what it comes to in the one totals are shown in
-                    transaction.isForeign -> "\u2248 $currencySymbol${String.format("%,.0f", transaction.converted)}"
+                    transaction.isForeign -> "\u2248 ${formatMoney(currencySymbol, transaction.converted)}"
                     else -> null
                 }
                 if (caption != null) {

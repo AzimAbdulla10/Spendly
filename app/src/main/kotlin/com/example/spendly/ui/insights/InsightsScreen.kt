@@ -1,5 +1,6 @@
 package com.example.spendly.ui.insights
 
+import com.example.spendly.data.formatMoney
 import com.example.spendly.data.sumMoney
 import com.example.spendly.data.model.spend
 import kotlin.math.roundToInt
@@ -283,7 +284,7 @@ fun InsightsScreen(
                         Text(text = "Spent", fontSize = 13.sp, color = tile.textSecondary)
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "$currencySymbol${String.format("%,.2f", periodTotal)}",
+                            text = formatMoney(currencySymbol, periodTotal, 2),
                             fontFamily = SpaceGroteskFontFamily,
                             // Shrinks to fit the tile's width at a large font size
                             autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 32.sp),
@@ -295,7 +296,7 @@ fun InsightsScreen(
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = if (topCategoryEntry == null) "No spending yet" else
-                                "$currencySymbol${String.format("%,.0f", dailyAverage)} a day \u00B7 ${topCategory.displayName} leads at $topCategoryPct%",
+                                "${formatMoney(currencySymbol, dailyAverage)} a day \u00B7 ${topCategory.displayName} leads at $topCategoryPct%",
                             fontSize = 13.sp,
                             color = tile.textSecondary,
                             maxLines = 1,
@@ -398,7 +399,7 @@ fun InsightsScreen(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
                                             Text(
-                                                text = "$currencySymbol${String.format("%,.2f", amt)}",
+                                                text = formatMoney(currencySymbol, amt, 2),
                                                 fontFamily = SpaceGroteskFontFamily,
                                                 style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"),
                                                 fontSize = 14.sp,
@@ -459,7 +460,7 @@ fun InsightsScreen(
                                 color = tile.textPrimary
                             )
                             Text(
-                                text = "$currencySymbol${String.format("%,.0f", picked.third)}",
+                                text = formatMoney(currencySymbol, picked.third),
                                 fontFamily = SpaceGroteskFontFamily,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Medium,
@@ -505,7 +506,7 @@ fun InsightsScreen(
                                     verticalArrangement = Arrangement.Bottom,
                                     // Each bar can be reached and picked without dragging
                                     modifier = Modifier.weight(1f).clearAndSetSemantics {
-                                        contentDescription = "$fullName, $currencySymbol${String.format("%,.0f", amt)}"
+                                        contentDescription = "$fullName, ${formatMoney(currencySymbol, amt)}"
                                         selected = isPicked
                                         onClick { pickedBar = index; true }
                                     }
@@ -614,7 +615,7 @@ private fun WeekHeatmap(weekStart: LocalDate, transactions: List<Transaction>, h
                     color = colors.textPrimary
                 )
                 Text(
-                    text = "$currencySymbol${String.format("%,.0f", totals[shown] ?: 0.0)}",
+                    text = formatMoney(currencySymbol, totals[shown] ?: 0.0),
                     fontFamily = SpaceGroteskFontFamily,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Medium,
@@ -691,10 +692,10 @@ private fun WeekHeatmap(weekStart: LocalDate, transactions: List<Transaction>, h
                                             .semantics {
                                                 contentDescription = listOfNotNull(
                                                     title(cell, "EEEE, d MMMM,"),
-                                                    "$currencySymbol${String.format("%,.0f", totals[cell] ?: 0.0)}",
+                                                    formatMoney(currencySymbol, totals[cell] ?: 0.0),
                                                     expenseCount(expenses.size),
                                                     largest?.takeIf { expenses.size > 1 }?.let { tx ->
-                                                        "largest ${tx.item.ifBlank { tx.merchant.ifBlank { tx.category.displayName } }}, $currencySymbol${String.format("%,.0f", tx.spend)}"
+                                                        "largest ${tx.item.ifBlank { tx.merchant.ifBlank { tx.category.displayName } }}, ${formatMoney(currencySymbol, tx.spend)}"
                                                     }
                                                 ).joinToString(", ")
                                                 selected = cell == shown
@@ -826,7 +827,7 @@ private fun HeatPopup(
         ) {
             Text(title, fontSize = 12.sp, color = colors.textSecondary)
             Text(
-                text = "$currencySymbol${String.format("%,.2f", total)}",
+                text = formatMoney(currencySymbol, total, 2),
                 fontFamily = SpaceGroteskFontFamily,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
@@ -853,7 +854,7 @@ private fun HeatPopup(
                     )
                     Spacer(Modifier.width(12.dp))
                     Text(
-                        text = "$currencySymbol${String.format("%,.0f", largest.spend)}",
+                        text = formatMoney(currencySymbol, largest.spend),
                         fontSize = 13.sp,
                         color = colors.textSecondary,
                         maxLines = 1,

@@ -1,5 +1,6 @@
 package com.example.spendly.ui.home
 
+import com.example.spendly.data.formatMoney
 import com.example.spendly.data.sumMoney
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.unit.IntOffset
@@ -300,7 +301,7 @@ fun HomeScreen(
                         Spacer(Modifier.height(4.dp))
                         // Whole rupees: paise are noise on a month's total
                         Text(
-                            text = "$currencySymbol${String.format("%,.0f", shownTotal)}",
+                            text = formatMoney(currencySymbol, shownTotal),
                             fontFamily = SpaceGroteskFontFamily,
                             // Shrinks to fit the tile's width at a large font size
                             autoSize = TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = 40.sp),
@@ -314,7 +315,7 @@ fun HomeScreen(
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = "$homeCount ${if (homeCount == 1) "expense" else "expenses"} · " +
-                                "$currencySymbol${String.format("%,.0f", dailyAverage)} a day",
+                                "${formatMoney(currencySymbol, dailyAverage)} a day",
                             fontSize = 13.sp,
                             color = tile.textMuted
                         )
@@ -330,14 +331,14 @@ fun HomeScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "${foreignSymbol(spent.currency)}${String.format("%,.2f", spent.own)}",
+                                        text = formatMoney(foreignSymbol(spent.currency), spent.own, 2),
                                         fontFamily = SpaceGroteskFontFamily,
                                         fontSize = 15.sp,
                                         fontWeight = FontWeight.Medium,
                                         color = tile.textPrimary
                                     )
                                     Text(
-                                        text = "\u2248 $currencySymbol${String.format("%,.0f", spent.converted)}",
+                                        text = "\u2248 ${formatMoney(currencySymbol, spent.converted)}",
                                         fontSize = 13.sp,
                                         color = tile.textSecondary
                                     )
@@ -367,8 +368,8 @@ fun HomeScreen(
                             Spacer(Modifier.height(10.dp))
                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    text = if (over) "$currencySymbol${String.format("%,.0f", -left)} over your budget"
-                                        else "$currencySymbol${String.format("%,.0f", left)} left of $currencySymbol${String.format("%,.0f", monthlyBudget)}",
+                                    text = if (over) "${formatMoney(currencySymbol, -left)} over your budget"
+                                        else "${formatMoney(currencySymbol, left)} left of ${formatMoney(currencySymbol, monthlyBudget)}",
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = if (over) tile.error else tile.textPrimary,
@@ -377,7 +378,7 @@ fun HomeScreen(
                                 if (current && !over) {
                                     val ahead = monthlyTotal - pace
                                     Text(
-                                        text = "$currencySymbol${String.format("%,.0f", kotlin.math.abs(ahead))} ${if (ahead > 0) "over" else "under"} pace",
+                                        text = "${formatMoney(currencySymbol, kotlin.math.abs(ahead))} ${if (ahead > 0) "over" else "under"} pace",
                                         fontSize = 12.sp,
                                         color = if (ahead > 0) tile.tertiary else if (tile.isDark) tile.primary else tile.textSecondary
                                     )
@@ -390,7 +391,7 @@ fun HomeScreen(
                             Spacer(Modifier.height(16.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (reviewCount > 0) TileReminder("$reviewCount to check", onReviewClick)
-                                if (owedTotal > 0) TileReminder("$currencySymbol${String.format("%,.0f", owedTotal)} owed to you", onOwedClick)
+                                if (owedTotal > 0) TileReminder("${formatMoney(currencySymbol, owedTotal)} owed to you", onOwedClick)
                             }
                         }
                     }
@@ -487,7 +488,7 @@ fun HomeScreen(
                                         modifier = Modifier.weight(1f)
                                     )
                                     Text(
-                                        text = "$currencySymbol${String.format("%,.0f", amount)}",
+                                        text = formatMoney(currencySymbol, amount),
                                         fontFamily = SpaceGroteskFontFamily,
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Medium,
@@ -680,7 +681,7 @@ private fun WeekTile(
             ) {
                 Text(text = dayLabel, fontSize = 13.sp, color = tile.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 Text(
-                    text = "$currencySymbol${String.format("%,.0f", weeklySpending.getOrElse(day) { 0.0 })}",
+                    text = formatMoney(currencySymbol, weeklySpending.getOrElse(day) { 0.0 }),
                     fontFamily = SpaceGroteskFontFamily,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
@@ -688,7 +689,7 @@ private fun WeekTile(
                 )
             }
             Text(
-                text = "$currencySymbol${String.format("%,.0f", weeklySpending.sum())} this week",
+                text = "${formatMoney(currencySymbol, weeklySpending.sum())} this week",
                 fontSize = 11.sp,
                 color = tile.textMuted,
                 // One line, so the bars below keep their room
@@ -741,7 +742,7 @@ private fun WeekTile(
                                 }
                                 // Each day can be reached and picked without dragging
                                 .semantics {
-                                    contentDescription = "$dayName, $currencySymbol${String.format("%,.0f", weeklySpending.getOrElse(index) { 0.0 })}"
+                                    contentDescription = "$dayName, ${formatMoney(currencySymbol, weeklySpending.getOrElse(index) { 0.0 })}"
                                     this.selected = index == day
                                     onClick { selected = index; true }
                                 }

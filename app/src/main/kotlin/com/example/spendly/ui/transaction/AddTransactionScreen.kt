@@ -1,5 +1,6 @@
 package com.example.spendly.ui.transaction
 
+import com.example.spendly.data.formatMoney
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -831,7 +832,7 @@ private fun FillOrScrollColumn(
 
 /** Money without decimals when it's a whole amount, as people say it. */
 private fun money(symbol: String, amount: Double): String =
-    symbol + String.format(if (amount % 1.0 == 0.0) "%,.0f" else "%,.2f", amount)
+    formatMoney(symbol, amount, if (amount % 1.0 == 0.0) 0 else 2)
 
 /** The chip beside the date: says who the expense is for, in that answer's colour. */
 @Composable

@@ -20,3 +20,20 @@ fun foreignSymbol(code: String): String = currencySymbol(code).let { if (it == "
  */
 fun <T> Iterable<T>.sumMoney(selector: (T) -> Double): Double =
     java.math.BigDecimal(sumOf(selector)).setScale(6, java.math.RoundingMode.HALF_UP).toDouble()
+
+/**
+ * An amount as it's shown: the symbol, then the figure rounded to [decimals]. Rupees are grouped
+ * the Indian way (1,13,511 and 12,50,000), everything else in thousands.
+ */
+fun formatMoney(symbol: String, amount: Double, decimals: Int = 0): String {
+    val text = String.format("%,.${decimals}f", amount)
+    if (symbol != "\u20B9") return symbol + text
+    val marks = java.text.DecimalFormatSymbols.getInstance()
+    val whole = if (decimals > 0) text.substringBeforeLast(marks.decimalSeparator) else text
+    val digits = whole.filter { it.isDigit() }
+    // The same up to 99,999
+    if (digits.length <= 5) return symbol + text
+    val lakhs = digits.dropLast(3).reversed().chunked(2).joinToString(",").reversed()
+    val sign = if (amount < 0) "-" else ""
+    return symbol + sign + "$lakhs,${digits.takeLast(3)}".replace(',', marks.groupingSeparator) + text.removePrefix(whole)
+}

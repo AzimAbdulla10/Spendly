@@ -1,5 +1,6 @@
 package com.example.spendly.ui.calendar
 
+import com.example.spendly.data.formatMoney
 import com.example.spendly.data.sumMoney
 import com.example.spendly.data.model.spend
 import com.example.spendly.ui.insights.heatLevels
@@ -257,7 +258,7 @@ fun CalendarScreen(
                                                             contentDescription = listOfNotNull(
                                                                 if (date == today) "Today" else null,
                                                                 date.format(DateTimeFormatter.ofPattern("EEEE d MMMM")),
-                                                                if (spent > 0) "$currencySymbol${String.format("%,.0f", spent)} spent" else "nothing spent"
+                                                                if (spent > 0) "${formatMoney(currencySymbol, spent)} spent" else "nothing spent"
                                                             ).joinToString(", ")
                                                             selected = isSelected
                                                         }
@@ -338,7 +339,7 @@ fun CalendarScreen(
                             }
                             if (dayTotal > 0) {
                                 Text(
-                                    text = "$currencySymbol${String.format("%,.2f", dayTotal)}",
+                                    text = formatMoney(currencySymbol, dayTotal, 2),
                                     fontFamily = SpaceGroteskFontFamily,
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Medium,
@@ -426,7 +427,7 @@ fun CalendarScreen(
                             color = tile.textSecondary
                         )
                         Text(
-                            text = "$currencySymbol${String.format("%,.2f", monthTotal)}",
+                            text = formatMoney(currencySymbol, monthTotal, 2),
                             fontFamily = SpaceGroteskFontFamily,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Medium,

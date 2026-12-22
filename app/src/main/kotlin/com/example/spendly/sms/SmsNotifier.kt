@@ -1,5 +1,6 @@
 package com.example.spendly.sms
 
+import com.example.spendly.data.formatMoney
 import android.Manifest
 import android.app.PendingIntent
 import android.content.Context
@@ -41,7 +42,7 @@ object SmsNotifier {
                 .build()
         )
 
-        val amount = "${currencySymbol(transaction.currency)}${String.format("%,.2f", transaction.amount)}"
+        val amount = formatMoney(currencySymbol(transaction.currency), transaction.amount, 2)
         val merchant = transaction.merchant.takeIf { it.isNotBlank() && it != "Unknown Merchant" }
         val title = if (merchant != null) "$amount at $merchant" else "$amount from a bank SMS"
         val text = when {

@@ -1,5 +1,6 @@
 package com.example.spendly.ui.activity
 
+import com.example.spendly.data.formatMoney
 import com.example.spendly.data.sumMoney
 import com.example.spendly.data.model.owedAmount
 import com.example.spendly.data.model.spend
@@ -192,7 +193,7 @@ fun ActivityScreen(
                 if (owedTotal > 0 || owedOnly) {
                     item {
                         FilterPill(
-                            if (owedTotal > 0) "Owed \u00B7 $currencySymbol${String.format("%,.0f", owedTotal)}" else "Owed",
+                            if (owedTotal > 0) "Owed \u00B7 ${formatMoney(currencySymbol, owedTotal)}" else "Owed",
                             selected = owedOnly
                         ) { owedOnly = !owedOnly }
                     }
@@ -283,7 +284,7 @@ fun ActivityScreen(
                                     color = colors.textSecondary
                                 )
                                 Text(
-                                    text = "$currencySymbol${String.format("%,.0f", dayTransactions.sumMoney { it.spend })}",
+                                    text = formatMoney(currencySymbol, dayTransactions.sumMoney { it.spend }),
                                     fontFamily = SpaceGroteskFontFamily,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Medium,
