@@ -3,6 +3,7 @@ package com.example.spendly.ui.transaction
 import com.example.spendly.data.model.Category
 import com.example.spendly.data.model.Transaction
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
@@ -32,5 +33,20 @@ class ItemSuggestionsTest {
         assertEquals(listOf("Filter coffee"), suggestItems(past, "Cof").map { it.item })
         assertEquals(listOf("Masala dosa"), suggestItems(past, "mas").map { it.item })
         assertTrue(suggestItems(past, "osa").isEmpty())
+    }
+
+    @Test
+    fun category_comesFromTheItemsOwnWords() {
+        assertEquals(Category.TRANSPORT, guessCategory(emptyList(), "Uber to work"))
+        assertEquals(Category.GROCERIES, guessCategory(emptyList(), "milk"))
+        assertNull(guessCategory(emptyList(), "Birthday gift"))
+        assertNull(guessCategory(emptyList(), "  "))
+    }
+
+    @Test
+    fun category_fromLastTimeBeatsTheWords() {
+        val before = listOf(bought("Uber to airport", 900.0).copy(category = Category.TRAVEL))
+        assertEquals(Category.TRAVEL, guessCategory(before, "uber to airport "))
+        assertEquals(Category.TRANSPORT, guessCategory(before, "Uber"))
     }
 }

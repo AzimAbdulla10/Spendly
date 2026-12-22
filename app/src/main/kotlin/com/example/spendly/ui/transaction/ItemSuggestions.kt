@@ -1,5 +1,7 @@
 package com.example.spendly.ui.transaction
 
+import com.example.spendly.data.model.Category
+import com.example.spendly.sms.SmsParser
 import com.example.spendly.data.model.Transaction
 
 /**
@@ -16,4 +18,15 @@ internal fun suggestItems(past: List<Transaction>, typed: String, limit: Int = 4
         .sortedByDescending { it.value.size }
         .take(limit)
         .map { it.value.first() }
+}
+
+/**
+ * The category for an item while it's typed: the one it had last time, else what its words say
+ * ("Uber" is Transport); null when neither knows. [past] is newest first.
+ */
+internal fun guessCategory(past: List<Transaction>, typed: String): Category? {
+    val name = typed.trim().lowercase()
+    if (name.isEmpty()) return null
+    return past.firstOrNull { it.item.trim().lowercase() == name }?.category
+        ?: SmsParser.inferCategory(name, "").takeIf { it != Category.OTHER }
 }
