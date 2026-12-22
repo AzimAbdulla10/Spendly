@@ -257,7 +257,7 @@ fun InsightsScreen(
                         }
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = formatMoney(currencySymbol, periodTotal, 2),
+                            text = formatMoney(currencySymbol, periodTotal),
                             fontFamily = SpaceGroteskFontFamily,
                             // Shrinks to fit the tile's width at a large font size
                             autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 32.sp),
@@ -390,7 +390,7 @@ fun InsightsScreen(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
                                             Text(
-                                                text = formatMoney(currencySymbol, amt, 2),
+                                                text = formatMoney(currencySymbol, amt),
                                                 fontFamily = SpaceGroteskFontFamily,
                                                 style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"),
                                                 fontSize = 14.sp,
