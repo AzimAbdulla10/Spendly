@@ -27,6 +27,7 @@ https://github.com/user-attachments/assets/2452b959-6baa-410a-b77b-9c195d9d205b
 
 **Tracking**
 - Add an expense in one screen: an item name, a date, an amount keypad and a category. The same screen edits or deletes an expense later, and a delete can be undone for a few seconds.
+- Start typing an item and Spendly suggests ones you have bought before; a tap fills in the item, its category and its last amount.
 - Say who an expense is for: just you, a split bill where only your share counts, something someone will pay you back for, or something already paid back. Home shows how much is still owed to you, and Activity marks it paid in one tap.
 - Every expense keeps the currency it was paid in. Add expense remembers the last currency you used, so it follows you when you travel, and totals are shown in one display currency chosen in Settings. Each expense in another currency stores the exchange rate of its own day, so past totals don't move when rates do.
 - An optional monthly budget, with what is left of it shown on Home.
