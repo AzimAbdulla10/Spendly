@@ -74,6 +74,12 @@ object SmsParser {
         "debited", "spent", "paid", "charged", "purchase", "txn of", "sent to", "withdrawn", "used at"
     )
 
+    // Money that hasn't left yet: an autopay notice, or a request waiting for approval
+    private val UPCOMING_DEBIT = Regex("(?i)\\b(?:will|would|shall|to) be (?:auto[- ]?)?(?:debited|charged|paid)\\b")
+
+    // Money that never left, or came straight back
+    private val NOT_PAID = Regex("(?i)\\b(?:failed|declined|unsuccessful|reversed)\\b")
+
     // Only money leaving a bank account counts. Card, wallet and FASTag alerts don't name an account
     // (a toll comes out of the FASTag balance, which was already counted when it was topped up)
     private const val MaxBodyLength = 2000
@@ -107,7 +113,8 @@ object SmsParser {
         }
 
         // 2. Filter out pure credit/refund messages (unless it also specifically says debited/spent)
-        val hasDebitKeyword = DEBIT_KEYWORDS.any { trimmed.contains(it, ignoreCase = true) }
+        val alreadyHappened = trimmed.replace(UPCOMING_DEBIT, "")
+        val hasDebitKeyword = DEBIT_KEYWORDS.any { alreadyHappened.contains(it, ignoreCase = true) }
         if (!hasDebitKeyword) {
             return null
         }
@@ -116,6 +123,12 @@ object SmsParser {
                 return null
             }
         }
+
+        // Advice such as "if the payment failed, call us" doesn't make this one a failure
+        val notPaid = NOT_PAID.findAll(trimmed).any { match ->
+            !trimmed.substring(0, match.range.first).substringAfterLast('.').contains(Regex("(?i)\\b(?:if|in case)\\b"))
+        }
+        if (notPaid) return null
 
         // 3. Only debits from a bank account
         if (!ACCOUNT_PATTERN.matcher(trimmed).find()) {

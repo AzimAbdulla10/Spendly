@@ -285,4 +285,29 @@ class SmsParserTest {
         assertEquals(Category.OTHER, parsed.toTransaction(autoSave = true).category)
         assertEquals(Category.FOOD, parsed.toTransaction(autoSave = true, learnedCategory = Category.FOOD).category)
     }
+
+    @Test
+    fun parsePaymentThatDidNotGoThrough_returnsNull() {
+        val messages = listOf(
+            "Your UPI transaction of Rs 350.00 from A/c XX1234 to UBER INDIA has failed. Any amount debited will be refunded.",
+            "Txn of Rs 350.00 from A/c XX1234 at UBER INDIA declined due to insufficient funds",
+            "Rs 350.00 debited from A/c XX1234 on 12-12-26 has been reversed. Ref 634512345678"
+        )
+        for (sms in messages) assertNull(sms, SmsParser.parse(sms))
+    }
+
+    @Test
+    fun parseUpcomingDebit_returnsNull() {
+        val messages = listOf(
+            "Dear Customer, Rs 199.00 will be debited from your A/c XX1234 on 15-12-26 towards Netflix AutoPay mandate.",
+            "UBER INDIA has requested Rs 350.00 from you. On approval Rs 350.00 will be debited from your account."
+        )
+        for (sms in messages) assertNull(sms, SmsParser.parse(sms))
+    }
+
+    @Test
+    fun parseDebitWithAdviceAboutFailures_isStillRecorded() {
+        val sms = "Rs 350.00 debited from A/c XX1234 at Zara on 12-12-26. If the payment failed, the amount will be refunded."
+        assertEquals(350.0, SmsParser.parse(sms)!!.amount, 0.001)
+    }
 }
