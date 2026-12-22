@@ -352,4 +352,16 @@ class SmsParserTest {
         assertEquals(350.0, parsed.amount, 0.001)
         assertEquals("Uberindia", parsed.merchant)
     }
+
+    @Test
+    fun parsePayeeNamedOutsideTheSentence_isRead() {
+        val axis = SmsParser.parse("INR 350.00 debited\nA/c no. XX1234\n12-12-26, 10:11:12\nUPI/P2M/634512345678/UBER INDIA\nNot you? SMS BLOCKUPI Cust ID to 919000000000\nAxis Bank")!!
+        assertEquals("UBER INDIA", axis.merchant)
+        assertTrue(axis.isHighConfidence)
+
+        val icici = SmsParser.parse("ICICI Bank Acct XX123 debited for Rs 350.00 on 12-Dec-26; UBER INDIA credited. UPI:634512345678. Call 1800000000 for dispute.")!!
+        assertEquals(350.0, icici.amount, 0.001)
+        assertEquals("UBER INDIA", icici.merchant)
+        assertTrue(icici.isHighConfidence)
+    }
 }

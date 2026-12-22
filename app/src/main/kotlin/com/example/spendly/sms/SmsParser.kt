@@ -105,6 +105,9 @@ object SmsParser {
 
     // Regex for merchant extraction - ordered by precedence
     private val MERCHANT_PATTERNS = listOf(
+        // "UPI/P2M/634512345678/UBER INDIA" and "; UBER INDIA credited" name the payee outright
+        Pattern.compile("(?i)\\bUPI/P2[AM]/[0-9]+/([a-zA-Z0-9&'._ ]{2,30})"),
+        Pattern.compile("(?i);\\s*([a-zA-Z0-9&'._ ]{2,30}?)\\s+credited\\b"),
         Pattern.compile("(?i)\\b(?:at|to|vpa|info:|merchant:?)\\s+([a-zA-Z0-9&'._\\s]{2,30}?)(?=\\s+(?:for|on|via|using|ref|bal|avbl|avl|balance|dated|dt|ending|card|ac|a/c|with|txn|tx|\\.|\\,|\\;)|$)"),
         Pattern.compile("(?i)\\b(?:spent on|purchase at|paid to|purchase of)\\s+([a-zA-Z0-9&'._\\s]{2,30}?)(?=\\s+(?:for|on|via|using|ref|bal|avbl|avl|balance|dated|dt|ending|card|ac|a/c|with|txn|tx|\\.|\\,|\\;)|$)")
     )
