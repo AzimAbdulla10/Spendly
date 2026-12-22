@@ -283,6 +283,16 @@ fun CalendarScreen(
                                                         },
                                                         textAlign = TextAlign.Center
                                                     )
+                                                    // Marks today, whichever day is picked
+                                                    if (date == today) {
+                                                        Box(
+                                                            Modifier
+                                                                .align(Alignment.BottomCenter)
+                                                                .padding(bottom = 5.dp)
+                                                                .size(4.dp)
+                                                                .background(if (level >= 3) OnTintSafe else tile.textPrimary, CircleShape)
+                                                        )
+                                                    }
                                                 }
                                             } else {
                                                 // Overflow cell from previous or next month; not part of this month for TalkBack
