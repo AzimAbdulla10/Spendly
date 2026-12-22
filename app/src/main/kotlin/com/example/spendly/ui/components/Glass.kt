@@ -230,7 +230,7 @@ fun <T> GlassSegmentedControl(
             val isSel = value == selected
             val interaction = remember { MutableInteractionSource() }
             val textColor by animateColorAsState(
-                if (isSel) colors.primary else colors.textSecondary,
+                if (isSel) colors.textPrimary else colors.textSecondary,
                 animationSpec = Motion.move(),
                 label = "segmentText"
             )
