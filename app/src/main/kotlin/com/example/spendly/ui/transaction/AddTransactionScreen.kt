@@ -201,10 +201,16 @@ fun AddTransactionScreen(
         label = "categoryAccent"
     )
     var item by rememberSaveable { mutableStateOf(editing?.item.orEmpty()) }
-    // Past items to pick from, shown in place of the date row while the keyboard is up for the item
+    // Past items to pick from, shown in place of the date row while the item is being typed
     var typingItem by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
+    // Closing the keyboard ends the typing, which brings the date row back
     val keyboardUp = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    var keyboardWasUp by remember { mutableStateOf(false) }
+    LaunchedEffect(keyboardUp) {
+        if (keyboardWasUp && !keyboardUp) focusManager.clearFocus()
+        keyboardWasUp = keyboardUp
+    }
     val suggestions = remember(past, item) { if (editing == null) suggestItems(past, item) else emptyList() }
 
     // Height the screen doesn't need, measured at the spacer above the keypad; up to
@@ -395,7 +401,7 @@ fun AddTransactionScreen(
             }
 
             // When it was spent, and for an SMS expense who was paid; past items while one is typed
-            if (typingItem && keyboardUp && suggestions.isNotEmpty()) {
+            if (typingItem && suggestions.isNotEmpty()) {
                 // One tap fills in the item, its category and, if none is typed yet, the amount
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -626,7 +632,10 @@ fun AddTransactionScreen(
                                     interactionSource = tileInteraction,
                                     indication = LocalIndication.current,
                                     role = Role.RadioButton
-                                ) { selectedCategory = cat }
+                                ) {
+                                    focusManager.clearFocus()
+                                    selectedCategory = cat
+                                }
                                 .background(tileFill)
                                 .border(1.dp, tileBorder, RoundedCornerShape(18.dp))
                                 .padding(vertical = lerp(8.dp, 4.dp, tight), horizontal = 2.dp),
@@ -697,6 +706,7 @@ fun AddTransactionScreen(
                                 border = BorderStroke(1.dp, colors.border),
                                 interactionSource = keyInteraction,
                                 onClick = {
+                                    focusManager.clearFocus()
                                     when (key) {
                                         "BACKSPACE" -> {
                                             if (amountStr.length > 1) {
