@@ -244,20 +244,34 @@ fun ActivityScreen(
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    if (reviewOnly && reviewCount > 1) {
-                        item(key = "confirmAll") {
-                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                    // While narrowed down: how many are shown and what they come to
+                    if (reviewOnly || paidBackOnly || owedOnly || category != null || query.isNotBlank()) {
+                        item(key = "results") {
+                            val shown = days.flatMap { it.value }
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(start = 4.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Text(
-                                    text = "Confirm all $reviewCount",
+                                    text = "${shown.size} ${if (shown.size == 1) "expense" else "expenses"} \u00B7 " +
+                                        formatMoney(currencySymbol, shown.sumMoney { it.spend }),
                                     fontSize = 13.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = colors.textPrimary,
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .clickable(role = Role.Button, onClick = onConfirmAll)
-                                        .background(colors.container)
-                                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                                    color = colors.textSecondary
                                 )
+                                if (reviewOnly && reviewCount > 1) {
+                                    Text(
+                                        text = "Confirm all $reviewCount",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = colors.textPrimary,
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .clickable(role = Role.Button, onClick = onConfirmAll)
+                                            .background(colors.container)
+                                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                                    )
+                                }
                             }
                         }
                     }
