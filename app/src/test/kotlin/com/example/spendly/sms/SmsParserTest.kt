@@ -345,4 +345,11 @@ class SmsParserTest {
         assertEquals("UBER INDIA", parsed.merchant)
         assertEquals(Category.TRANSPORT, parsed.category)
     }
+
+    @Test
+    fun parseDrFromAccount_isADebit() {
+        val parsed = SmsParser.parse("Rs.350.00 Dr. from A/C XXXXXX1234 and Cr. to uberindia@axisbank. Ref:634512345678. AvlBal:Rs1200.50(2026:12:12 10:11:12). Not you? Call 1800000000")!!
+        assertEquals(350.0, parsed.amount, 0.001)
+        assertEquals("Uberindia", parsed.merchant)
+    }
 }

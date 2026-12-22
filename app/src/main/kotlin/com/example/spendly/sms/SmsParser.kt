@@ -72,7 +72,7 @@ object SmsParser {
 
     private val DEBIT_KEYWORDS = listOf(
         "debited", "spent", "paid", "charged", "purchase", "txn of", "sent to", "withdrawn", "used at",
-        "sent rs", "sent inr", "sent \u20B9"
+        "dr. from", "dr from", "sent rs", "sent inr", "sent \u20B9"
     )
 
     // Money that hasn't left yet: an autopay notice, or a request waiting for approval
