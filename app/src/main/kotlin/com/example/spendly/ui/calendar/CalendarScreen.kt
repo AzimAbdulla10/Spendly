@@ -291,7 +291,7 @@ fun CalendarScreen(
                             }
                             if (dayTotal > 0) {
                                 Text(
-                                    text = formatMoney(currencySymbol, dayTotal, 2),
+                                    text = formatMoney(currencySymbol, dayTotal),
                                     fontFamily = SpaceGroteskFontFamily,
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Medium,
@@ -380,7 +380,7 @@ fun CalendarScreen(
                             color = tile.textSecondary
                         )
                         Text(
-                            text = formatMoney(currencySymbol, monthTotal, 2),
+                            text = formatMoney(currencySymbol, monthTotal),
                             fontFamily = SpaceGroteskFontFamily,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Medium,
