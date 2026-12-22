@@ -238,12 +238,18 @@ fun TransactionRows(
     }
 }
 
-/** Each character rolls up into place when it appears or changes, like a counter wheel. */
+/**
+ * Each character rolls up into place when it appears or changes, like a counter wheel. Digits are
+ * told apart by their place from the left and commas by the digits after them, so a comma moving
+ * along as a figure grows doesn't set the other digits rolling.
+ */
 @Composable
 fun RollingText(text: String, style: TextStyle, modifier: Modifier = Modifier) {
     Row(modifier = modifier) {
         text.forEachIndexed { index, char ->
-            key(index) {
+            val place = if (char == ',') "comma ${text.substringBefore('.').drop(index).count { it.isDigit() }}"
+                else "digit ${text.take(index).count { it != ',' }}"
+            key(place) {
                 val appear = remember { MutableTransitionState(false).apply { targetState = true } }
                 AnimatedVisibility(
                     visibleState = appear,

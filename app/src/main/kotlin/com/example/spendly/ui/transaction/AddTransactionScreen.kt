@@ -1,5 +1,7 @@
 package com.example.spendly.ui.transaction
 
+import com.example.spendly.ui.components.GroupedAmount
+import com.example.spendly.data.groupTyped
 import com.example.spendly.ui.components.popupFieldColors
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.ImeAction
@@ -549,7 +551,7 @@ fun AddTransactionScreen(
                             contentDescription = "Amount, ${amountStr.ifEmpty { "0" }} $currency"
                             liveRegion = LiveRegionMode.Polite
                         },
-                        text = if (amountStr.isEmpty()) "0" else amountStr,
+                        text = groupTyped(currencySymbol, amountStr.ifEmpty { "0" }),
                         style = LocalTextStyle.current.merge(
                             TextStyle(
                                 fontFamily = SpaceGroteskFontFamily,
@@ -1138,6 +1140,7 @@ private fun WhoIsThisForSheet(
                                     if (typed.isEmpty() || Regex("^\\d{0,9}(\\.\\d{0,2})?$").matches(typed)) shareText = typed
                                 },
                                 singleLine = true,
+                                visualTransformation = GroupedAmount(currencySymbol),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 textStyle = TextStyle(fontFamily = SpaceGroteskFontFamily, fontSize = 18.sp, color = colors.textPrimary),
                                 cursorBrush = SolidColor(colors.textPrimary),
