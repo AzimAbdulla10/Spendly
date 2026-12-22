@@ -1,5 +1,6 @@
 package com.example.spendly.widget
 
+import com.example.spendly.data.formatMoney
 import com.example.spendly.data.sumMoney
 import com.example.spendly.data.model.spend
 import com.example.spendly.data.model.isForeign
@@ -145,25 +146,26 @@ internal class WidgetStyle(
 
     /** An amount in another currency, as paid: "AED 150". */
     fun foreign(code: String, value: Double): String =
-        foreignSymbol(code) + if (hideAmounts) "••" else String.format(if (value % 1.0 == 0.0) "%,.0f" else "%,.2f", value)
+        if (hideAmounts) "${foreignSymbol(code)}••" else formatMoney(foreignSymbol(code), value, if (value % 1.0 == 0.0) 0 else 2)
 
-    /** A short figure for tight spots: ₹850, ₹4.6k. */
+    /** A short figure for tight spots: ₹850, ₹4.6k, and lakhs for rupees, ₹1.2L. */
     fun compact(value: Double): String = when {
         hideAmounts -> "$symbol ••"
+        symbol == "\u20B9" && value >= 100_000 -> "$symbol${String.format("%.1f", value / 100_000)}L"
         value >= 1000 -> "$symbol${String.format("%.1f", value / 1000)}k"
-        else -> "$symbol${String.format("%,.0f", value)}"
+        else -> formatMoney(symbol, value)
     }
 
     fun amount(value: Double, decimals: Boolean = false): String =
-        if (hideAmounts) "$symbol ••••" else "$symbol${String.format(if (decimals) "%,.2f" else "%,.0f", value)}"
+        if (hideAmounts) "$symbol ••••" else formatMoney(symbol, value, if (decimals) 2 else 0)
 
     /** The big figure split so the decimals can be set smaller; blank decimals when amounts are hidden. */
     fun bigAmount(value: Double): Pair<String, String> {
         if (hideAmounts) return "$symbol ••••" to ""
         // Split on the phone's own decimal mark: "1.234,50" in German is 1,234 and 50 cents
         val point = java.text.DecimalFormatSymbols.getInstance().decimalSeparator
-        val text = String.format("%,.2f", value)
-        return "$symbol${text.substringBeforeLast(point)}" to "$point${text.substringAfterLast(point, "00")}"
+        val text = formatMoney(symbol, value, 2)
+        return text.substringBeforeLast(point) to "$point${text.substringAfterLast(point, "00")}"
     }
 }
 
