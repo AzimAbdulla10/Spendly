@@ -114,7 +114,7 @@ fun CategoriesScreen(
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = formatAmount(currencySymbol, monthTotal),
+                        text = formatMoney(currencySymbol, monthTotal),
                         fontFamily = SpaceGroteskFontFamily,
                         fontSize = 32.sp,
                         lineHeight = 36.sp,
@@ -231,7 +231,7 @@ fun CategoryDetailScreen(
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = formatAmount(currencySymbol, total),
+                        text = formatMoney(currencySymbol, total),
                         fontFamily = SpaceGroteskFontFamily,
                         fontSize = 32.sp,
                         lineHeight = 36.sp,
@@ -385,7 +385,7 @@ private fun CategoryRow(
                     maxLines = 1
                 )
                 Text(
-                    text = formatAmount(currencySymbol, amount),
+                    text = formatMoney(currencySymbol, amount),
                     fontFamily = SpaceGroteskFontFamily,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
@@ -449,6 +449,3 @@ private fun EmptyState(title: String, body: String) {
         )
     }
 }
-
-private fun formatAmount(symbol: String, amount: Double): String =
-    formatMoney(symbol, amount, 2)
