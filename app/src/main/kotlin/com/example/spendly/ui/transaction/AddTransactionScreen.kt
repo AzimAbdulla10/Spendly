@@ -187,6 +187,8 @@ fun AddTransactionScreen(
         )
     }
     var selectedCategory by rememberSaveable { mutableStateOf(editing?.category ?: prefillCategory ?: Category.FOOD) }
+    // The category follows the item as it's typed, until one is chosen
+    var categoryChosen by rememberSaveable { mutableStateOf(editing != null || prefillCategory != null) }
     var date by rememberSaveable { mutableStateOf(editing?.date ?: initialDate) }
     var pickingDate by rememberSaveable { mutableStateOf(false) }
     var sharing by rememberSaveable(stateSaver = SharingSaver) { mutableStateOf(editing?.sharing ?: Sharing()) }
@@ -376,7 +378,10 @@ fun AddTransactionScreen(
                 )
                 BasicTextField(
                     value = item,
-                    onValueChange = { item = it },
+                    onValueChange = {
+                        item = it
+                        if (!categoryChosen) selectedCategory = guessCategory(past, it) ?: Category.FOOD
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .onFocusChanged { typingItem = it.isFocused }
@@ -422,6 +427,7 @@ fun AddTransactionScreen(
                                 .clickable(role = Role.Button) {
                                     item = before.item.trim()
                                     selectedCategory = before.category
+                                    categoryChosen = true
                                     if (parsedAmount == 0.0) {
                                         amountStr = typedAmount(before.amount)
                                         currency = before.currency
@@ -638,6 +644,7 @@ fun AddTransactionScreen(
                                 ) {
                                     focusManager.clearFocus()
                                     selectedCategory = cat
+                                    categoryChosen = true
                                 }
                                 .background(tileFill)
                                 .border(1.dp, tileBorder, RoundedCornerShape(18.dp))
