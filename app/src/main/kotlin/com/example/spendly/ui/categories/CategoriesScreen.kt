@@ -1,5 +1,6 @@
 package com.example.spendly.ui.categories
 
+import com.example.spendly.ui.theme.rankShade
 import com.example.spendly.data.formatMoney
 import com.example.spendly.data.sumMoney
 import com.example.spendly.data.model.spend
@@ -147,6 +148,7 @@ fun CategoriesScreen(
                                     count = count,
                                     share = if (monthTotal > 0) (amount / monthTotal).toFloat() else 0f,
                                     currencySymbol = currencySymbol,
+                                    barColor = rankShade(index, byCategory.size),
                                     onClick = { onCategoryClick(cat, month) }
                                 )
                                 if (index < byCategory.lastIndex) {
@@ -339,6 +341,7 @@ private fun CategoryRow(
     count: Int,
     share: Float,
     currencySymbol: String,
+    barColor: Color,
     onClick: () -> Unit
 ) {
     val colors = SpendlyTheme.colors
@@ -398,7 +401,7 @@ private fun CategoryRow(
                 fontSize = 12.sp,
                 color = colors.textSecondary
             )
-            // Share of the month, in the category's own hue
+            // Share of the month, in a shade of emerald by rank as on Home and Insights
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -411,7 +414,7 @@ private fun CategoryRow(
                         .fillMaxHeight()
                         .fillMaxWidth(share.coerceIn(0.02f, 1f))
                         .clip(CircleShape)
-                        .background(catColor)
+                        .background(barColor)
                 )
             }
         }
