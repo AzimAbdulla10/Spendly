@@ -310,4 +310,10 @@ class SmsParserTest {
         val sms = "Rs 350.00 debited from A/c XX1234 at Zara on 12-12-26. If the payment failed, the amount will be refunded."
         assertEquals(350.0, SmsParser.parse(sms)!!.amount, 0.001)
     }
+
+    @Test
+    fun parseBalanceBeforeTheAmount_readsTheAmountSpent() {
+        val sms = "Your A/c XX1234 balance is Rs 9,000.00 after Rs 350.00 debited at Zara on 12-12-26"
+        assertEquals(350.0, SmsParser.parse(sms)!!.amount, 0.001)
+    }
 }

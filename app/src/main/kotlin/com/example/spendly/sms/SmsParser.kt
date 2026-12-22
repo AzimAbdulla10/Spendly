@@ -93,6 +93,9 @@ object SmsParser {
         "(?i)(?:(USD|EUR|GBP|INR|Rs\\.?|CAD|AUD|CHF|SGD|AED|\\$|€|£|₹)\\s*([0-9]+(?:,[0-9]{2,3})*(?:\\.[0-9]{1,2})?)|([0-9]+(?:,[0-9]{2,3})*(?:\\.[0-9]{1,2})?)\\s*(USD|EUR|GBP|INR|Rs\\.?|CAD|AUD|CHF|SGD|AED))"
     )
 
+    // The words just before an amount that make it what's left, not what was spent
+    private val BALANCE_BEFORE = Regex("(?i)bal(?:ance)?\\.?\\s*(?:is|:|-)?\\s*$")
+
     // Regex for merchant extraction - ordered by precedence
     private val MERCHANT_PATTERNS = listOf(
         Pattern.compile("(?i)\\b(?:at|to|vpa|info:|merchant:?)\\s+([a-zA-Z0-9&'._\\s]{2,30}?)(?=\\s+(?:for|on|via|using|ref|bal|avbl|avl|balance|dated|dt|ending|card|ac|a/c|with|txn|tx|\\.|\\,|\\;)|$)"),
@@ -135,11 +138,11 @@ object SmsParser {
             return null
         }
 
-        // 4. Extract Amount & Currency
+        // 4. Extract Amount & Currency: the first one that isn't the balance
         val amountMatcher = AMOUNT_PATTERN.matcher(trimmed)
-        if (!amountMatcher.find()) {
-            return null
-        }
+        do {
+            if (!amountMatcher.find()) return null
+        } while (BALANCE_BEFORE.containsMatchIn(trimmed.substring(0, amountMatcher.start())))
 
         var rawCurrency: String? = null
         var rawAmount: String? = null
