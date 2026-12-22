@@ -354,7 +354,8 @@ fun CalendarScreen(
                                 transactions = dayTransactions,
                                 onTransactionClick = onTransactionClick,
                                 currencySymbol = currencySymbol,
-                                resetKey = selectedDate
+                                resetKey = selectedDate,
+                                showDate = false
                             )
                         }
                     }

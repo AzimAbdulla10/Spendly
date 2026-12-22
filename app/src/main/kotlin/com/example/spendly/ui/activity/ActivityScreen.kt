@@ -319,6 +319,7 @@ fun ActivityScreen(
                                     onPaid = onPaid,
                                     flashBleed = 4.dp,
                                     screenSeen = seen,
+                                    showDate = false,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                                 )
                             }

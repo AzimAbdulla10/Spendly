@@ -167,6 +167,8 @@ fun TransactionRows(
     flashBleed: Dp = 0.dp,
     // From rememberSeenIds, when the screen keeps track across several tiles
     screenSeen: SeenIds? = null,
+    // Off where a heading above already names the day
+    showDate: Boolean = true,
     divider: @Composable () -> Unit = {
         HorizontalDivider(modifier = Modifier.padding(start = 56.dp), color = SpendlyTheme.colors.divider)
     }
@@ -224,6 +226,7 @@ fun TransactionRows(
                             transaction = tx,
                             onClick = { onTransactionClick(tx.id) },
                             currencySymbol = currencySymbol,
+                            showDate = showDate,
                             onConfirm = onConfirm?.let { confirm -> { confirm(tx.id) } },
                             onPaid = onPaid?.let { paid -> { paid(tx.id) } }
                         )

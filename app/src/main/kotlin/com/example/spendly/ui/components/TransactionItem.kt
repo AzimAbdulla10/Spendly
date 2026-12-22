@@ -66,6 +66,8 @@ fun TransactionItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     currencySymbol: String = "₹",
+    // Off where a heading above already names the day, leaving just the time
+    showDate: Boolean = true,
     // Given on lists where an SMS expense can be confirmed in place, without opening it
     onConfirm: (() -> Unit)? = null,
     // Given on lists where an owed expense can be marked paid in place
@@ -128,8 +130,14 @@ fun TransactionItem(
             // Clock patterns go on transaction.time (a LocalTime), never on the LocalDate
             val is24Hour = android.text.format.DateFormat.is24HourFormat(LocalContext.current)
             val formattedTime = transaction.time?.format(if (is24Hour) Clock24 else Clock12)
-            val whenLabel = listOfNotNull(formattedDate, formattedTime).joinToString(", ")
-            Row(
+            val whenLabel = listOfNotNull(formattedDate.takeIf { showDate }, formattedTime).joinToString(", ")
+            val meta = listOfNotNull(
+                transaction.category.displayName.takeIf { it != title },
+                merchantLabel.takeIf { it != title }
+            ).joinToString(" · ")
+            val fromSms = transaction.source == TransactionSource.SMS
+            // Without a date there may be nothing left to say, and a lone dot says nothing
+            if (meta.isNotEmpty() || whenLabel.isNotEmpty() || fromSms) Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -139,15 +147,11 @@ fun TransactionItem(
                         .size(6.dp)
                         .background(catColor, CircleShape)
                 )
-                val meta = listOfNotNull(
-                    transaction.category.displayName.takeIf { it != title },
-                    merchantLabel.takeIf { it != title }
-                ).joinToString(" · ")
                 // Names give way first, so the date and time always stay readable
                 if (meta.isNotEmpty()) {
                     Text(
                         // The separator goes with the names, so it leaves with them
-                        text = "$meta ·",
+                        text = if (whenLabel.isEmpty()) meta else "$meta ·",
                         fontSize = 12.sp,
                         color = colors.textSecondary,
                         fontWeight = FontWeight.Normal,
@@ -165,7 +169,7 @@ fun TransactionItem(
                     overflow = TextOverflow.Ellipsis
                 )
                 // Signature: quiet mark on entries read from a bank SMS
-                if (transaction.source == TransactionSource.SMS) {
+                if (fromSms) {
                     Icon(
                         imageVector = Icons.Outlined.Sms,
                         contentDescription = "From bank SMS",
