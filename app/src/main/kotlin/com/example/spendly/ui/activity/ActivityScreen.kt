@@ -1,5 +1,6 @@
 package com.example.spendly.ui.activity
 
+import java.time.YearMonth
 import androidx.compose.foundation.layout.imePadding
 import com.example.spendly.data.formatMoney
 import com.example.spendly.data.sumMoney
@@ -114,6 +115,9 @@ fun ActivityScreen(
                         tx.category.displayName.lowercase().contains(word) || String.format("%.2f", tx.amount).contains(word)
                 }
         }.groupBy { it.date }.entries.toList()
+    }
+    val monthTotals = remember(days) {
+        days.groupBy { YearMonth.from(it.key) }.mapValues { (_, list) -> list.flatMap { it.value }.sumMoney { it.spend } }
     }
     val today = LocalToday.current
     // Tracked across every day's tile, so an expense that starts a new day still arrives in green
@@ -278,7 +282,25 @@ fun ActivityScreen(
                             }
                         }
                     }
-                    days.forEach { (date, dayTransactions) ->
+                    days.forEachIndexed { index, (date, dayTransactions) ->
+                        // Each earlier month opens with its name and total; this month's is on Home
+                        val month = YearMonth.from(date)
+                        if (month != YearMonth.from(today) && (index == 0 || YearMonth.from(days[index - 1].key) != month)) {
+                            item(key = "month_$month") {
+                                Text(
+                                    text = month.format(DateTimeFormatter.ofPattern(if (month.year == today.year) "MMMM" else "MMMM yyyy")) +
+                                        " \u00B7 " + formatMoney(currencySymbol, monthTotals[month] ?: 0.0),
+                                    fontFamily = SpaceGroteskFontFamily,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = colors.textPrimary,
+                                    modifier = Modifier
+                                        .animateItem()
+                                        .padding(start = 4.dp, end = 4.dp, top = if (index == 0) 4.dp else 20.dp)
+                                        .semantics { heading() }
+                                )
+                            }
+                        }
                         item(key = date.toString()) {
                             Row(
                                 modifier = Modifier
