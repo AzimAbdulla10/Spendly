@@ -587,6 +587,8 @@ private fun WeekHeatmap(weekStart: LocalDate, transactions: List<Transaction>, h
     val shown = held ?: picked
     val haptics = LocalHapticFeedback.current
     val gapPx = with(LocalDensity.current) { HeatGap.toPx() }
+    // Wide enough for "Afternoon" at a large font size too
+    val rowLabel = HeatRowLabel * LocalDensity.current.fontScale.coerceAtLeast(1f)
     fun title(cell: Pair<Int, Int>, pattern: String) =
         "${weekStart.plusDays(cell.first.toLong()).format(DateTimeFormatter.ofPattern(pattern))} ${DayParts[cell.second].first.lowercase()}"
 
@@ -619,7 +621,7 @@ private fun WeekHeatmap(weekStart: LocalDate, transactions: List<Transaction>, h
 
             // Each square names its day and part of the day, so these letters stay quiet for TalkBack
             Row(modifier = Modifier.clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(HeatGap)) {
-                Spacer(Modifier.width(HeatRowLabel))
+                Spacer(Modifier.width(rowLabel))
                 for (column in 0..6) {
                     val date = weekStart.plusDays(column.toLong())
                     Text(
@@ -635,9 +637,9 @@ private fun WeekHeatmap(weekStart: LocalDate, transactions: List<Transaction>, h
 
             Row(horizontalArrangement = Arrangement.spacedBy(HeatGap)) {
                 // Row labels sit outside the touch area, sharing each row's height
-                Column(Modifier.width(HeatRowLabel).clearAndSetSemantics { }, verticalArrangement = Arrangement.spacedBy(HeatGap)) {
+                Column(Modifier.width(rowLabel).clearAndSetSemantics { }, verticalArrangement = Arrangement.spacedBy(HeatGap)) {
                     DayParts.forEach { (name, _) ->
-                        Box(Modifier.fillMaxWidth().aspectRatio(HeatRowLabel / WeekCellHeight), contentAlignment = Alignment.CenterStart) {
+                        Box(Modifier.fillMaxWidth().aspectRatio(rowLabel / WeekCellHeight), contentAlignment = Alignment.CenterStart) {
                             Text(name, fontSize = 11.sp, color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
