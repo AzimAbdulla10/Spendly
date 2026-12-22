@@ -1,5 +1,6 @@
 package com.example.spendly.ui.activity
 
+import androidx.compose.foundation.layout.imePadding
 import com.example.spendly.data.formatMoney
 import com.example.spendly.data.sumMoney
 import com.example.spendly.data.model.owedAmount
@@ -126,6 +127,8 @@ fun ActivityScreen(
             modifier = modifier
                 .fillMaxSize()
                 .statusBarsPadding()
+                // The results end above the keyboard, so the last one can always be reached
+                .imePadding()
         ) {
             ScreenHeader(title = "Activity", modifier = Modifier.padding(horizontal = 16.dp))
 
