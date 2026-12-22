@@ -122,6 +122,7 @@ fun HomeScreen(
     onReviewClick: () -> Unit,
     onViewAllClick: () -> Unit = {},
     onCategoriesClick: () -> Unit = onViewAllClick,
+    onCategoryClick: (Category) -> Unit = {},
     owedTotal: Double = 0.0,
     onOwedClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
@@ -477,7 +478,13 @@ fun HomeScreen(
                         val shares = rememberAnimatedValues(List(3) { leading.getOrNull(it)?.let { e -> (e.value / total).toFloat() } ?: 0f })
                         leading.forEachIndexed { index, (category, amount) ->
                             val hue = rankShade(index, leading.size)
-                            Column(modifier = Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable(onClickLabel = "Show expenses", role = Role.Button) { onCategoryClick(category) }
+                                    .padding(vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
                                         text = category.displayName,

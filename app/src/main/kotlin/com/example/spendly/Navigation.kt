@@ -276,6 +276,7 @@ fun MainNavigation(
                                 owedTotal = owedTotal,
                                 onOwedClick = { goToTab(ActivityDestination(owedOnly = true)) },
                                 onCategoriesClick = { backStack.add(CategoriesDestination) },
+                                onCategoryClick = { backStack.add(CategoryDetailDestination(it.name, selectedMonth.toString())) },
                                 onSettingsClick = { backStack.add(SettingsDestination) },
                                 monthlyTotal = monthlyTotal,
                                 monthAbroad = monthAbroad,
@@ -325,6 +326,7 @@ fun MainNavigation(
                                 defaultCurrency = defaultCurrency,
                                 selectedMonth = selectedMonth,
                                 onMonthSelected = { vm.setSelectedMonth(it) },
+                                onCategoryClick = { backStack.add(CategoryDetailDestination(it.name, selectedMonth.toString())) },
                                 weeklyRequest = insightsWeekly,
                                 onWeeklyShown = { insightsWeekly = false }
                             )

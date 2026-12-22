@@ -1,5 +1,7 @@
 package com.example.spendly.ui.insights
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.clickable
 import com.example.spendly.data.formatMoney
 import com.example.spendly.data.sumMoney
 import com.example.spendly.data.model.spend
@@ -106,6 +108,7 @@ fun InsightsScreen(
     defaultCurrency: String = "INR",
     selectedMonth: YearMonth = YearMonth.now(),
     onMonthSelected: (YearMonth) -> Unit = {},
+    onCategoryClick: (Category) -> Unit = {},
     weeklyRequest: Boolean = false,
     onWeeklyShown: () -> Unit = {}
 ) {
@@ -357,7 +360,15 @@ fun InsightsScreen(
                                 val pct = if (periodTotal > 0) (amt / periodTotal).toFloat() else 0f
                                 val catColor = rankShade(activeCategories.indexOfFirst { it.key == cat }, activeCategories.size)
 
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Column(
+                                    // A category's own screen covers a month, so only a month's rows open it
+                                    modifier = if (isMonthlySelected) {
+                                        Modifier
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .clickable(onClickLabel = "Show expenses", role = Role.Button) { onCategoryClick(cat) }
+                                    } else Modifier,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
