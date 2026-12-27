@@ -2,6 +2,9 @@ package com.example.spendly.data.db
 
 import androidx.room.TypeConverter
 import com.example.spendly.data.model.Category
+import com.example.spendly.data.model.Cycle
+import com.example.spendly.data.model.PaidBy
+import com.example.spendly.data.model.SubscriptionStatus
 import com.example.spendly.data.model.TransactionSource
 import com.example.spendly.data.model.TransactionStatus
 import java.time.LocalDate
@@ -24,4 +27,14 @@ class Converters {
     @TypeConverter fun fromStatus(value: String?): TransactionStatus? =
         value?.let { name -> TransactionStatus.entries.firstOrNull { it.name == name } ?: TransactionStatus.NEEDS_REVIEW }
     @TypeConverter fun toStatus(s: TransactionStatus?): String? = s?.name
+    // Subscriptions fall back to what keeps them safe: monthly, asked before adding, and still reminded
+    @TypeConverter fun fromCycle(value: String?): Cycle? =
+        value?.let { name -> Cycle.entries.firstOrNull { it.name == name } ?: Cycle.MONTHLY }
+    @TypeConverter fun toCycle(c: Cycle?): String? = c?.name
+    @TypeConverter fun fromPaidBy(value: String?): PaidBy? =
+        value?.let { name -> PaidBy.entries.firstOrNull { it.name == name } ?: PaidBy.OTHER }
+    @TypeConverter fun toPaidBy(p: PaidBy?): String? = p?.name
+    @TypeConverter fun fromSubscriptionStatus(value: String?): SubscriptionStatus? =
+        value?.let { name -> SubscriptionStatus.entries.firstOrNull { it.name == name } ?: SubscriptionStatus.ACTIVE }
+    @TypeConverter fun toSubscriptionStatus(s: SubscriptionStatus?): String? = s?.name
 }

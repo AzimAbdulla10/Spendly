@@ -49,6 +49,10 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions ORDER BY date DESC, time DESC, id DESC")
     suspend fun getAllOnce(): List<Transaction>
 
+    // Stored expenses in a date range, for matching renewals; dates are ISO text, so text order is date order
+    @Query("SELECT * FROM transactions WHERE date BETWEEN :from AND :to")
+    suspend fun between(from: LocalDate, to: LocalDate): List<Transaction>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTransaction(transaction: Transaction): Long
 

@@ -7,12 +7,14 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.example.spendly.data.model.Subscription
 import com.example.spendly.data.model.Transaction
 
-@Database(entities = [Transaction::class], version = 8, exportSchema = true)
+@Database(entities = [Transaction::class, Subscription::class], version = 9, exportSchema = true)
 @TypeConverters(Converters::class)
 abstract class SpendlyDatabase : RoomDatabase() {
     abstract fun transactionDao(): TransactionDao
+    abstract fun subscriptionDao(): SubscriptionDao
 
     companion object {
         // v2 adds the "item" column; existing rows keep all their data and get a blank item
@@ -70,13 +72,21 @@ abstract class SpendlyDatabase : RoomDatabase() {
             }
         }
 
+        // v9 keeps subscriptions in a table of their own; expenses are left exactly as they are
+        internal val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `subscriptions` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `uid` TEXT NOT NULL, `name` TEXT NOT NULL, `amount` REAL NOT NULL, `currency` TEXT NOT NULL, `category` TEXT NOT NULL, `cycle` TEXT NOT NULL, `cycleDays` INTEGER NOT NULL, `anchor` TEXT NOT NULL, `freeTrial` INTEGER NOT NULL, `paidBy` TEXT NOT NULL, `remindDays` INTEGER NOT NULL, `status` TEXT NOT NULL, `cancelledOn` TEXT, `lastRecorded` TEXT, `noticeFor` TEXT, `noticeStage` INTEGER NOT NULL, `bankNoticeOn` TEXT)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_subscriptions_uid` ON `subscriptions` (`uid`)")
+            }
+        }
+
         @Volatile private var INSTANCE: SpendlyDatabase? = null
 
         fun getDatabase(context: Context): SpendlyDatabase {
             // Checked again inside the lock: two first callers would otherwise open two databases
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(context, SpendlyDatabase::class.java, "spendly_database")
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                     .build()
                     .also { INSTANCE = it }
             }
