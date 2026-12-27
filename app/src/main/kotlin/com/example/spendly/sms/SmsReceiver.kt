@@ -9,7 +9,10 @@ import com.example.spendly.SpendlyApplication
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import com.example.spendly.subscriptions.SubscriptionNotifier
+import com.example.spendly.subscriptions.bankAlertText
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
 // No message text is ever logged, only an error's type: an SMS can hold a one-time password or a balance
@@ -37,7 +40,11 @@ class SmsReceiver : BroadcastReceiver() {
         val sender = SmsParser.senderId(address!!)
 
         val fullBody = messages.joinToString("") { it.displayMessageBody ?: "" }
-        val parsed = SmsParser.parse(fullBody) ?: return
+        val parsed = SmsParser.parse(fullBody) ?: run {
+            // Not a debit: maybe an AutoPay notice for a plan being cancelled
+            AutopayNotice.read(fullBody)?.let { alertPlans(app, it) }
+            return
+        }
 
         val sent = first.timestampMillis.takeIf { it > 0 } ?: System.currentTimeMillis()
         val sentAt = Instant.ofEpochMilli(sent).atZone(ZoneId.systemDefault()).toLocalDateTime()
@@ -69,6 +76,27 @@ class SmsReceiver : BroadcastReceiver() {
                 }
             } catch (e: Exception) {
                 missed(app, e)
+            } finally {
+                pendingResult.finish()
+            }
+        }
+    }
+
+    /**
+     * Alerts for plans the notice names that you mean to cancel or have cancelled. It only reads:
+     * nothing is saved but the day of the notice. A failure here needs no rescan.
+     */
+    private fun alertPlans(app: SpendlyApplication, notice: AutopayNotice.Notice) {
+        val pendingResult = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val today = LocalDate.now()
+                AutopayNotice.plansNamed(notice, app.subscriptions.cancellingOrCancelled(), today).forEach { plan ->
+                    app.subscriptions.setBankNotice(plan.id, today)
+                    SubscriptionNotifier.postBankAlert(app, plan, bankAlertText(plan, notice.amount, notice.currency, app.rates.fx.value), today)
+                }
+            } catch (e: Exception) {
+                Log.w(Tag, "AutoPay notice not handled: ${e.javaClass.simpleName}")
             } finally {
                 pendingResult.finish()
             }

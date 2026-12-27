@@ -61,7 +61,7 @@ data class ParsedSms(
 
 object SmsParser {
 
-    private val OTP_PATTERNS = listOf(
+    internal val OTP_PATTERNS = listOf(
         Pattern.compile("(?i)\\b(otp|verification code|one time password|security code|secret code)\\b"),
         Pattern.compile("(?i)\\b(do not share|never share|valid for \\d+ (mins|minutes))\\b")
     )
@@ -76,7 +76,7 @@ object SmsParser {
     )
 
     // Money that hasn't left yet: an autopay notice, or a request waiting for approval
-    private val UPCOMING_DEBIT = Regex("(?i)\\b(?:will|would|shall|to) be (?:auto[- ]?)?(?:debited|charged|paid)\\b")
+    internal val UPCOMING_DEBIT = Regex("(?i)\\b(?:will|would|shall|to) be (?:auto[- ]?)?(?:debited|charged|paid)\\b")
 
     // Money that never left, or came straight back
     private val NOT_PAID = Regex("(?i)\\b(?:failed|declined|unsuccessful|reversed)\\b")
@@ -90,7 +90,7 @@ object SmsParser {
     // Regex for amounts with currency
     // Matches: $45.50, USD 45.50, INR 350.00, Rs. 350, EUR 18.50, etc. Commas may group by
     // thousands (1,250,000) or the Indian way (12,50,000)
-    private val AMOUNT_PATTERN = Pattern.compile(
+    internal val AMOUNT_PATTERN = Pattern.compile(
         "(?i)(?:(USD|EUR|GBP|INR|Rs\\.?|CAD|AUD|CHF|SGD|AED|\\$|€|£|₹)\\s*([0-9]+(?:,[0-9]{2,3})*(?:\\.[0-9]{1,2})?)|([0-9]+(?:,[0-9]{2,3})*(?:\\.[0-9]{1,2})?)\\s*(USD|EUR|GBP|INR|Rs\\.?|CAD|AUD|CHF|SGD|AED))"
     )
 
@@ -98,7 +98,7 @@ object SmsParser {
     private val BARE_AMOUNT = Regex("(?i)\\bdebited (?:by|for|with) ([0-9]+(?:,[0-9]{2,3})*(?:\\.[0-9]{1,2})?)(?![0-9])")
 
     // The words just before an amount that make it what's left, not what was spent
-    private val BALANCE_BEFORE = Regex("(?i)bal(?:ance)?\\.?\\s*(?:is|:|-)?\\s*$")
+    internal val BALANCE_BEFORE = Regex("(?i)bal(?:ance)?\\.?\\s*(?:is|:|-)?\\s*$")
 
     // A UPI address ("to uberindia@axisbank"): the part before the @ names the payee
     private val UPI_ADDRESS = Regex("(?i)\\bto\\s+(?:vpa\\s+)?([a-z0-9._-]{2,30})@[a-z]+")
@@ -196,7 +196,7 @@ object SmsParser {
         )
     }
 
-    private fun normalizeCurrency(raw: String?): String {
+    internal fun normalizeCurrency(raw: String?): String {
         return when (raw?.uppercase()?.trim()) {
             "$", "USD" -> "USD"
             "€", "EUR" -> "EUR"
