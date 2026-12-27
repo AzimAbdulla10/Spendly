@@ -22,6 +22,9 @@ object RateSource {
     const val ESTIMATED = "ESTIMATED" // the last rate known on the phone; replaced by that day's rate once online
     const val FETCHED = "FETCHED"     // that day's rate, never changed again
     const val MANUAL = "MANUAL"       // typed by the user, never changed by a fetch
+    // The latest rate on the phone when a renewal was added from Subscriptions; never fetched,
+    // so no request names that plan's currency and day
+    const val LATEST = "LATEST"
 }
 
 /**
