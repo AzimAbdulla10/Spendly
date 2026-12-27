@@ -75,6 +75,14 @@ fun Subscription.isDeciding(charge: LocalDate): Boolean =
 /** Spendly assumes a plan can be cancelled up to the day before it charges. */
 fun cancelBy(charge: LocalDate): LocalDate = charge.minusDays(1)
 
+/** The next charge still to come: on a renewal day that's already recorded, the one after it. */
+fun Subscription.upcomingCharge(today: LocalDate): LocalDate =
+    nextCharge(today).let { if (lastRecorded != null && !lastRecorded.isBefore(it)) nextCharge(lastRecorded.plusDays(1)) else it }
+
+/** The next charge that can still be cancelled: on a renewal day, the one after it. */
+fun Subscription.nextCancellable(today: LocalDate): LocalDate =
+    nextCharge(today).let { if (cancelBy(it).isBefore(today)) nextCharge(today.plusDays(1)) else it }
+
 /** The first day of a deciding charge's reminders: its first reminder, or the last call. */
 fun Subscription.cancelWindowStart(charge: LocalDate): LocalDate = charge.minusDays(maxOf(remindDays, 1).toLong())
 
@@ -277,7 +285,7 @@ fun Subscription.toDraft(today: LocalDate): SubscriptionDraft = SubscriptionDraf
     cycle = cycle,
     cycleDays = everyDays,
     anchor = anchor,
-    renewsOn = nextCharge(today),
+    renewsOn = upcomingCharge(today),
     // A trial that has ended is an ordinary plan now
     freeTrial = isOnTrial(today) || (freeTrial && today == anchor),
     paidBy = paidBy,
@@ -371,10 +379,12 @@ fun planRow(plan: Subscription, today: LocalDate, expenses: List<Transaction>, f
     val display = fx.display
     val price = plan.priceText(display)
     val rate = fx.rate(plan.currency)
-    val next = plan.nextCharge(today)
+    val next = plan.upcomingCharge(today)
+    // Kept in whole phrases ("a month", "30 Dec"), so a narrow column wraps between them
+    fun glue(text: String) = text.replace(' ', '\u00A0')
     val per = when {
-        plan.isOnTrial(today) -> "${plan.cycleWord} from ${dayMonth(plan.anchor)}"
-        plan.currency != display && rate != null -> "\u2248 ${approx(display, plan.amount * rate)} ${plan.cycleWord}"
+        plan.isOnTrial(today) -> "${glue(plan.cycleWord)} ${glue("from " + dayMonth(plan.anchor))}"
+        plan.currency != display && rate != null -> "${glue("\u2248 " + approx(display, plan.amount * rate))} ${glue(plan.cycleWord)}"
         else -> plan.cycleWord
     }
     if (plan.status == SubscriptionStatus.CANCELLED) {

@@ -36,6 +36,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -106,8 +107,12 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.FlowRow
+import com.example.spendly.subscriptions.HomeChip
+import com.example.spendly.subscriptions.SubscriptionSummary
+import com.example.spendly.ui.subscriptions.SubscriptionRow
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(
     onTransactionClick: (Long) -> Unit,
@@ -133,13 +138,19 @@ fun HomeScreen(
     defaultCurrency: String = "INR",
     selectedMonth: YearMonth = YearMonth.now(),
     onMonthSelected: (YearMonth) -> Unit = {},
+    // Subscriptions: never part of Spent, shown in a tile of their own in the current month
+    subscriptionSummary: SubscriptionSummary = SubscriptionSummary(),
+    subscriptionChips: List<HomeChip> = emptyList(),
+    onSubscriptionsClick: () -> Unit = {},
+    onSubscriptionClick: (Long) -> Unit = {},
+    onAddSubscription: () -> Unit = {},
 ) {
     val colors = SpendlyTheme.colors
     val currencySymbol = currencySymbol(defaultCurrency)
     val weekDayLabels = (6 downTo 0).map { today.minusDays(it.toLong()).format(DateTimeFormatter.ofPattern("EEE")) }
     val monthName = selectedMonth.format(DateTimeFormatter.ofPattern("MMMM"))
-    // The four tiles fade in and lift into place, one after another, once per app start
-    val rise = rememberSoftRise(tiles = 4)
+    // The tiles fade in and lift into place, one after another, once per app start
+    val rise = rememberSoftRise(tiles = 5)
 
     Scaffold(
         modifier = modifier,
@@ -333,13 +344,16 @@ fun HomeScreen(
                                 }
                             }
                         }
-                        // Reminders at the foot of the tile: SMS expenses to check, money owed back.
-                        // Each opens the Activity filter it's about
-                        if (reviewCount > 0 || owedTotal > 0) {
+                        // Reminders at the foot of the tile: SMS expenses to check, money owed back,
+                        // subscriptions to cancel. Each opens what it's about; a third wraps
+                        if (reviewCount > 0 || owedTotal > 0 || subscriptionChips.isNotEmpty()) {
                             Spacer(Modifier.height(16.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (reviewCount > 0) TileReminder("$reviewCount to check", onReviewClick)
                                 if (owedTotal > 0) TileReminder("${formatMoney(currencySymbol, owedTotal)} owed to you", onOwedClick)
+                                subscriptionChips.forEach { chip ->
+                                    TileReminder(chip.text) { chip.planId?.let(onSubscriptionClick) ?: onSubscriptionsClick() }
+                                }
                             }
                         }
                     }
@@ -473,9 +487,24 @@ fun HomeScreen(
                 }
             }
 
+            // Subscriptions: what's coming, so only in the current month
+            if (hasAnyExpenses && selectedMonth == YearMonth.from(today)) {
+                item {
+                    SubscriptionsTile(
+                        summary = subscriptionSummary,
+                        today = today,
+                        display = defaultCurrency,
+                        onViewAll = onSubscriptionsClick,
+                        onOpen = onSubscriptionClick,
+                        onAdd = onAddSubscription,
+                        modifier = Modifier.softRise(rise[3])
+                    )
+                }
+            }
+
             // Recent Expenses List
             item {
-                TintedTile(tint = colors.quiet, modifier = Modifier.softRise(rise[3]), shape = RoundedCornerShape(24.dp)) {
+                TintedTile(tint = colors.quiet, modifier = Modifier.softRise(rise[4]), shape = RoundedCornerShape(24.dp)) {
                     val tile = SpendlyTheme.colors
                     Column(modifier = Modifier.padding(20.dp)) {
                         Row(
@@ -790,6 +819,106 @@ private fun BudgetBar(used: () -> Float, pace: Float?, paceLabel: String, fill: 
                 if (pace != null) {
                     val x = size.width * pace
                     drawRoundRect(mark, Offset(x - 1.dp.toPx(), 0f), Size(2.dp.toPx(), size.height), androidx.compose.ui.geometry.CornerRadius(1.dp.toPx()))
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Home's Subscriptions tile: the monthly cost, then up to three plans that need you or renew in
+ * the next two weeks, and a line for payees that look like subscriptions.
+ */
+@Composable
+private fun SubscriptionsTile(
+    summary: SubscriptionSummary,
+    today: LocalDate,
+    display: String,
+    onViewAll: () -> Unit,
+    onOpen: (Long) -> Unit,
+    onAdd: () -> Unit,
+    modifier: Modifier
+) {
+    val colors = SpendlyTheme.colors
+    TintedTile(tint = colors.quiet, modifier = modifier, shape = RoundedCornerShape(24.dp)) {
+        val tile = SpendlyTheme.colors
+        Column(modifier = Modifier.padding(20.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Subscriptions",
+                    modifier = Modifier.semantics { heading() },
+                    fontFamily = SpaceGroteskFontFamily,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = tile.textPrimary
+                )
+                if (!summary.isEmpty) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .semantics { contentDescription = "View all subscriptions" }
+                            .clickable(role = Role.Button, onClick = onViewAll)
+                    ) {
+                        Text("View all", fontSize = 14.sp, color = tile.textSecondary)
+                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = tile.textSecondary, modifier = Modifier.size(16.dp))
+                    }
+                }
+            }
+            if (summary.isEmpty) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Add the plans you pay for to see what they cost and get a reminder before they renew.",
+                    fontSize = 14.sp, lineHeight = 20.sp, color = tile.textSecondary
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = "Add subscription",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = tile.onPrimary,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClick = onAdd)
+                        .background(tile.primary)
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                )
+            } else {
+                Spacer(Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        formatMoney(currencySymbol(display), summary.monthly),
+                        fontFamily = SpaceGroteskFontFamily, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = tile.textPrimary,
+                        style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"),
+                        modifier = Modifier.alignByBaseline()
+                    )
+                    Text(" a month · ${summary.activeCount} active", fontSize = 13.sp, color = tile.textSecondary, modifier = Modifier.alignByBaseline())
+                }
+                Spacer(Modifier.height(8.dp))
+                val upcoming = summary.upcoming(today)
+                when {
+                    summary.rows.isEmpty() -> Text("No active subscriptions · ${summary.cancelled.size} cancelled", fontSize = 14.sp, color = tile.textSecondary)
+                    upcoming.isEmpty() -> Text("Nothing renews in the next 2 weeks", fontSize = 14.sp, color = tile.textSecondary)
+                    else -> upcoming.forEachIndexed { index, row ->
+                        if (index > 0) HorizontalDivider(color = tile.divider, modifier = Modifier.padding(start = 56.dp))
+                        SubscriptionRow(row, onClick = { onOpen(row.plan.id) })
+                    }
+                }
+            }
+            if (summary.suggestions.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onViewAll).padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(Modifier.size(6.dp).background(tile.tertiary, CircleShape))
+                    Text(
+                        if (summary.suggestions.size == 1) "${summary.suggestions.single().name} looks like a subscription"
+                        else "${summary.suggestions.size} payments look like subscriptions",
+                        fontSize = 13.sp, color = tile.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+                    )
+                    Text("Review", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = tile.textSecondary)
+                    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = tile.textSecondary, modifier = Modifier.size(16.dp))
                 }
             }
         }

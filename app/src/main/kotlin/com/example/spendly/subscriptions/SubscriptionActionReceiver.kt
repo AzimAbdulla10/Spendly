@@ -58,7 +58,7 @@ class SubscriptionActionReceiver : BroadcastReceiver() {
             }
             NoticeAction.REMIND_TO_CANCEL -> {
                 repo.remindToCancel(id)
-                SubscriptionNotifier.confirm(app, tag, id, willRemindText(plan, plan.nextCharge(today)))
+                SubscriptionNotifier.confirm(app, tag, id, willRemindText(plan, plan.nextCancellable(today)))
             }
             NoticeAction.ADD -> when (val result = repo.recordRenewal(id, charge)) {
                 is RecordResult.Added -> SubscriptionNotifier.confirm(app, tag, id, addedText(plan, charge, fx))

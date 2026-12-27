@@ -5,6 +5,7 @@ import com.example.spendly.ui.components.popupFieldColors
 import com.example.spendly.data.formatMoney
 import android.content.pm.ApplicationInfo
 import com.example.spendly.data.ExportResult
+import com.example.spendly.data.model.Category
 import com.example.spendly.data.ImportResult
 import android.net.Uri
 import androidx.compose.foundation.text.KeyboardOptions
@@ -90,6 +91,7 @@ import com.example.spendly.ui.theme.ChevronRight
 import com.example.spendly.ui.theme.SpaceGroteskFontFamily
 import com.example.spendly.ui.theme.SpendlyTheme
 import com.example.spendly.ui.theme.tint
+import com.example.spendly.ui.theme.getIcon
 import com.example.spendly.ui.theme.Emerald
 import com.example.spendly.ui.theme.textHue
 import android.content.Intent
@@ -131,6 +133,11 @@ fun SettingsScreen(
     monthlyBudget: Double = 0.0,
     onMonthlyBudgetChanged: (Double) -> Unit = {},
     expenseCount: Int = 0,
+    // Subscriptions: how many are live and what they cost a month ("₹4,654"), and all of them
+    subscriptionCount: Int = 0,
+    activeSubscriptions: Int = 0,
+    subscriptionsMonthly: String = "",
+    onSubscriptionsClick: () -> Unit = {},
     onExport: (Uri, (ExportResult?) -> Unit) -> Unit = { _, _ -> },
     onImport: (Uri, (ImportResult) -> Unit) -> Unit = { _, _ -> },
     onClearAllData: () -> Unit = {},
@@ -364,6 +371,17 @@ fun SettingsScreen(
                                 title = "Monthly budget",
                                 subtitle = if (monthlyBudget > 0) "${formatMoney(currencySymbol(defaultCurrency), monthlyBudget)} a month" else "Not set",
                                 onClick = { showBudgetDialog = true }
+                            )
+
+                            HorizontalDivider(color = colors.divider)
+
+                            // Subscriptions: what plans cost, and reminders before they renew
+                            SettingsRow(
+                                icon = Category.SUBSCRIPTIONS.getIcon(),
+                                title = "Subscriptions",
+                                subtitle = if (subscriptionCount == 0) "Track plans and get reminded before they renew"
+                                    else "$activeSubscriptions active \u00B7 $subscriptionsMonthly a month",
+                                onClick = onSubscriptionsClick
                             )
 
                             HorizontalDivider(color = colors.divider)
@@ -727,15 +745,19 @@ fun SettingsScreen(
                             SettingsRow(
                                 icon = Icons.Default.FileDownload,
                                 title = "Export expenses",
-                                subtitle = if (expenseCount == 0) "Nothing to export yet" else "Save all $expenseCount as a CSV file, SMS snippets included",
-                                enabled = expenseCount > 0,
+                                subtitle = when {
+                                    expenseCount == 0 && subscriptionCount == 0 -> "Nothing to export yet"
+                                    subscriptionCount == 0 -> "Save all $expenseCount as a CSV file, SMS snippets included"
+                                    else -> "Save all $expenseCount expenses and $subscriptionCount ${if (subscriptionCount == 1) "subscription" else "subscriptions"} as a CSV file, SMS snippets included"
+                                },
+                                enabled = expenseCount > 0 || subscriptionCount > 0,
                                 onClick = { exportLauncher.launch("spendly-${LocalDate.now()}.csv") }
                             )
                             HorizontalDivider(color = colors.divider)
                             SettingsRow(
                                 icon = Icons.Default.FileUpload,
                                 title = "Import expenses",
-                                subtitle = "Add expenses from a Spendly CSV file",
+                                subtitle = "Add expenses and subscriptions from a Spendly CSV file",
                                 onClick = { importLauncher.launch(arrayOf("text/*", "application/csv", "application/vnd.ms-excel")) }
                             )
                             // Demo expenses are for development builds only
@@ -755,7 +777,7 @@ fun SettingsScreen(
                             SettingsRow(
                                 icon = Icons.Default.DeleteForever,
                                 title = "Delete all data",
-                                subtitle = "Removes every expense from this phone",
+                                subtitle = "Removes every expense and subscription from this phone",
                                 danger = true,
                                 onClick = { showWipeDialog = true }
                             )
@@ -819,7 +841,7 @@ fun SettingsScreen(
             },
             text = {
                 Text(
-                    text = "This removes every expense from this phone. It cannot be undone.",
+                    text = "This removes every expense and subscription from this phone. It cannot be undone.",
                     fontSize = 13.sp,
                     color = colors.textSecondary
                 )

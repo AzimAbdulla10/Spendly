@@ -161,6 +161,10 @@ fun AddTransactionScreen(
     // manualRate is a rate the user typed for this expense; null leaves the rate to Spendly
     onSaved: (amount: Double, category: Category, item: String, date: LocalDate, sharing: Sharing, currency: String, manualRate: Double?) -> Unit,
     onDelete: (() -> Unit)? = null,
+    // Editing only: the repeat button that tracks this expense as a subscription, or opens the
+    // one it already belongs to ([trackedAs] is that plan's name)
+    onTrack: (() -> Unit)? = null,
+    trackedAs: String? = null,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -334,8 +338,21 @@ fun AddTransactionScreen(
                     fontSize = 26.sp,
                     fontWeight = FontWeight.Bold,
                     color = colors.textPrimary,
+                    maxLines = 1,
+                    // Beside three buttons it shrinks rather than wrapping
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = 26.sp),
                     modifier = Modifier.weight(1f)
                 )
+                if (onTrack != null) {
+                    IconButton(onClick = onTrack, modifier = Modifier.size(36.dp)) {
+                        Icon(
+                            imageVector = Category.SUBSCRIPTIONS.getIcon(),
+                            contentDescription = trackedAs?.let { "Open $it subscription" } ?: "Track as a subscription",
+                            tint = if (trackedAs != null) TintSafe else colors.textSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
                 if (onDelete != null) {
                     IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
                         Icon(

@@ -115,6 +115,12 @@ class RenewalsTest {
         assertFalse(trial.isDeciding(d(2027, 1, 28)))
         assertTrue(plan(status = SubscriptionStatus.TO_CANCEL).isDeciding(d(2027, 1, 20)))
         assertEquals(d(2026, 12, 27), cancelBy(d(2026, 12, 28)))
+        // Once today's charge is recorded, the next one is what's coming
+        assertEquals(d(2026, 12, 20), plan().upcomingCharge(d(2026, 12, 20)))
+        assertEquals(d(2027, 1, 20), plan(lastRecorded = d(2026, 12, 20)).upcomingCharge(d(2026, 12, 20)))
+        // On the renewal day it's too late for that one, so the next counts
+        assertEquals(d(2027, 1, 20), plan().nextCancellable(d(2026, 12, 20)))
+        assertEquals(d(2026, 12, 20), plan().nextCancellable(d(2026, 12, 19)))
     }
 
     // ---- Money
@@ -164,14 +170,14 @@ class RenewalsTest {
         assertEquals("Cancel by 27 Dec \u00B7 renews 28 Dec", rows.getValue("Spotify").caption)
         assertTrue(rows.getValue("Spotify").amber)
         assertEquals("Free trial \u00B7 cancel by 27 Dec", rows.getValue("SonyLIV").caption)
-        assertEquals("a month from 28 Dec", rows.getValue("SonyLIV").per)
+        assertEquals("a month from 28 Dec", rows.getValue("SonyLIV").per.replace('\u00A0', ' '))
         assertEquals("Renews in 7 days \u00B7 1 Jan", rows.getValue("Amazon Prime").caption)
         assertEquals("a year", rows.getValue("Amazon Prime").per)
         assertEquals("Renews in 8 days \u00B7 2 Jan", rows.getValue("YouTube Premium").caption)
         assertEquals("Renews 15 Jan", rows.getValue("JioHotstar").caption)
         assertEquals("every 3 months", rows.getValue("JioHotstar").per)
         assertEquals("USD 20.00", rows.getValue("ChatGPT Plus").price)
-        assertEquals("\u2248 \u20B91,882 a month", rows.getValue("ChatGPT Plus").per)
+        assertEquals("\u2248 \u20B91,882 a month", rows.getValue("ChatGPT Plus").per.replace('\u00A0', ' '))
         // A card plan never asks
         assertNull(rows.getValue("Google One").missingCharge)
     }

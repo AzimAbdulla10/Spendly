@@ -298,6 +298,8 @@ class SpendlyViewModel(
 
     fun dismissSuggestion(key: String) = subscriptionRepo.dismissSuggestion(key)
 
+    suspend fun isSubscriptionStored(id: Long): Boolean = subscriptionRepo.byId(id) != null
+
     /** When the reminder job last ran, for the "Reminders may be late" card. */
     fun subscriptionLastCheck(): Long? = subscriptionRepo.lastCheck
 

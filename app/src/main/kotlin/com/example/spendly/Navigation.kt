@@ -88,6 +88,24 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
+import android.Manifest
+import android.content.Intent
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.key
+import com.example.spendly.data.RecordResult
+import com.example.spendly.data.formatMoney
+import com.example.spendly.data.model.SubscriptionStatus
+import com.example.spendly.subscriptions.SubscriptionDraft
+import com.example.spendly.subscriptions.SubscriptionNotifier
+import com.example.spendly.subscriptions.fromExpense
+import com.example.spendly.subscriptions.namesMatch
+import com.example.spendly.subscriptions.toDraft
+import com.example.spendly.ui.subscriptions.ReminderTrouble
+import com.example.spendly.ui.subscriptions.SheetActions
+import com.example.spendly.ui.subscriptions.SubscriptionSheet
+import com.example.spendly.ui.subscriptions.SubscriptionsScreen
 
 // Screen motion. Screens are transparent over one wallpaper, so every transition fades
 // as it moves, which keeps two screens from visibly overlapping.
@@ -149,10 +167,30 @@ fun MainNavigation(
     val selectedMonth by vm.selectedMonth.collectAsStateWithLifecycle()
     val monthlyBudget by vm.monthlyBudget.collectAsStateWithLifecycle()
     val today by vm.today.collectAsStateWithLifecycle()
+    val subscriptions by vm.subscriptions.collectAsStateWithLifecycle()
+    val subscriptionSummary by vm.subscriptionSummary.collectAsStateWithLifecycle()
+    val subscriptionChips by vm.subscriptionChips.collectAsStateWithLifecycle()
+    val subscriptionUndo by vm.subscriptionUndo.collectAsStateWithLifecycle()
+    // Bumped on every return to the app, so "Reminders are off" follows a change made in Settings
+    var resumed by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(Unit) {
         vm.refreshToday()
         vm.rescanSmsIfNeeded(context)
+        resumed++
         onPauseOrDispose { }
+    }
+
+    // The subscription sheet, over whatever screen opened it: "new", "plan:<id>", "expense:<id>" or "suggest:<payee>"
+    var sheet by rememberSaveable { mutableStateOf<String?>(null) }
+
+    // Subscription reminders need notifications: asked the first time a plan is saved in a launch
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { resumed++ }
+    var askedForReminders by rememberSaveable { mutableStateOf(false) }
+    val askForReminders = {
+        if (!askedForReminders && SubscriptionNotifier.needsPermission(context)) {
+            askedForReminders = true
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     val backStack = rememberNavBackStack(HomeDestination)
@@ -174,6 +212,14 @@ fun MainNavigation(
             backStack.add(EditTransactionDestination(id))
             onTransactionOpened()
         }
+    }
+
+    // From a subscription reminder: open that plan, or say it's gone
+    LaunchedEffect(openSubscriptionId) {
+        val id = openSubscriptionId ?: return@LaunchedEffect
+        if (vm.isSubscriptionStored(id)) backStack.add(SubscriptionsDestination(openId = id))
+        else Toast.makeText(context, "That subscription was deleted", Toast.LENGTH_SHORT).show()
+        onSubscriptionOpened()
     }
 
     // From a home screen widget: start from Home, then open what was tapped
@@ -292,7 +338,59 @@ fun MainNavigation(
                                 categoryTotals = categoryTotals,
                                 defaultCurrency = defaultCurrency,
                                 selectedMonth = selectedMonth,
-                                onMonthSelected = { vm.setSelectedMonth(it) }
+                                onMonthSelected = { vm.setSelectedMonth(it) },
+                                subscriptionSummary = subscriptionSummary,
+                                subscriptionChips = subscriptionChips,
+                                onSubscriptionsClick = { backStack.add(SubscriptionsDestination()) },
+                                onSubscriptionClick = { backStack.add(SubscriptionsDestination(openId = it)) },
+                                onAddSubscription = { backStack.add(SubscriptionsDestination(addNew = true)) }
+                            )
+                        }
+                        entry<SubscriptionsDestination> { key ->
+                            // Opened on a plan or on a new one: once, not again on the way back
+                            var opened by rememberSaveable { mutableStateOf(false) }
+                            LaunchedEffect(Unit) {
+                                if (!opened) {
+                                    opened = true
+                                    if (key.addNew) sheet = "new" else if (key.openId > 0) sheet = "plan:${key.openId}"
+                                }
+                            }
+                            val trouble = remember(resumed, subscriptions) {
+                                val live = subscriptions.any { it.status != SubscriptionStatus.CANCELLED }
+                                val lastCheck = vm.subscriptionLastCheck()
+                                when {
+                                    !live -> null
+                                    !SubscriptionNotifier.canPost(context) -> ReminderTrouble.OFF
+                                    lastCheck != null && System.currentTimeMillis() - lastCheck > 36 * 60 * 60 * 1000L -> ReminderTrouble.LATE
+                                    else -> null
+                                }
+                            }
+                            SubscriptionsScreen(
+                                summary = subscriptionSummary,
+                                today = today,
+                                fx = fx,
+                                trouble = trouble,
+                                lastCheck = vm.subscriptionLastCheck(),
+                                onBack = { if (backStack.lastOrNull() == key) backStack.removeLastOrNull() },
+                                onAdd = { sheet = "new" },
+                                onOpen = { sheet = "plan:$it" },
+                                onAddRenewal = { row ->
+                                    row.addCharge?.let { charge ->
+                                        vm.recordRenewal(row.plan.id, charge) { result ->
+                                            if (result is RecordResult.Found) Toast.makeText(context, "${row.plan.name} is already in your expenses", Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
+                                },
+                                onTrackSuggestion = { sheet = "suggest:${it.key}" },
+                                onDismissSuggestion = { vm.dismissSuggestion(it.key) },
+                                onAllowNotifications = {
+                                    if (!askedForReminders && SubscriptionNotifier.needsPermission(context)) askForReminders()
+                                    else context.startActivity(
+                                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                }
                             )
                         }
                         entry<ActivityDestination>(metadata = TabMotion) { key ->
@@ -352,6 +450,10 @@ fun MainNavigation(
                                 reviewCount = reviewCount,
                                 onReviewInboxClick = { goToTab(ActivityDestination(reviewOnly = true)) },
                                 expenseCount = transactions.size,
+                                subscriptionCount = subscriptions.size,
+                                activeSubscriptions = subscriptionSummary.activeCount,
+                                subscriptionsMonthly = formatMoney(currencySymbol, subscriptionSummary.monthly),
+                                onSubscriptionsClick = { backStack.add(SubscriptionsDestination()) },
                                 onExport = { uri, onDone -> vm.exportTo(context, uri, onDone) },
                                 onImport = { uri, onDone -> vm.importFrom(context, uri, onDone) },
                                 onClearAllData = { vm.clearAllData() },
@@ -433,6 +535,12 @@ fun MainNavigation(
                                         deleted = tx.id
                                         close()
                                     },
+                                    // The plan this expense pays for, if one is tracked: the repeat button opens it
+                                    trackedAs = trackedPlan(tx, subscriptions)?.name,
+                                    onTrack = {
+                                        val plan = trackedPlan(tx, subscriptions)
+                                        if (plan != null) backStack.add(SubscriptionsDestination(openId = plan.id)) else sheet = "expense:${tx.id}"
+                                    },
                                     onCancel = { close() }
                                 )
                             }
@@ -485,6 +593,109 @@ fun MainNavigation(
                 }
             }
 
+            // Undo for a subscription just cancelled, added or skipped
+            LaunchedEffect(subscriptionUndo) {
+                if (subscriptionUndo != null) {
+                    delay(accessibility?.calculateRecommendedTimeoutMillis(5_000, containsText = true, containsControls = true) ?: 5_000)
+                    vm.clearSubscriptionUndo()
+                }
+            }
+            AnimatedVisibility(
+                visible = subscriptionUndo != null && deleted == null,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = if (showDock) DockClearance else 16.dp),
+                enter = fadeIn(Motion.enter()) + slideInVertically(Motion.enter()) { it / 2 },
+                exit = fadeOut(Motion.exit())
+            ) {
+                val colors = SpendlyTheme.colors
+                var shownMessage by remember { mutableStateOf("") }
+                subscriptionUndo?.let { shownMessage = it.message }
+                Row(
+                    modifier = Modifier
+                        .padding(horizontal = 24.dp)
+                        .clip(CircleShape)
+                        .background(colors.popup)
+                        .border(1.dp, colors.border, CircleShape)
+                        .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        shownMessage,
+                        fontSize = 14.sp,
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite }
+                    )
+                    Text(
+                        text = "Undo",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = colors.onPrimary,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .clickable(role = Role.Button) { vm.undoSubscription() }
+                            .background(colors.primary)
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                    )
+                }
+            }
+
+            // The subscription sheet, over whichever screen opened it
+            sheet?.let { request ->
+                val kind = request.substringBefore(':')
+                val arg = request.substringAfter(':', "")
+                val close = { sheet = null }
+                val onSaved: (com.example.spendly.data.model.Subscription, LocalDate?) -> Unit = { plan, recordedUpTo ->
+                    vm.saveSubscription(plan, recordedUpTo)
+                    if (plan.id == 0L) Toast.makeText(context, "${plan.name} added to subscriptions", Toast.LENGTH_SHORT).show()
+                    close()
+                    askForReminders()
+                }
+                key(request) {
+                    when (kind) {
+                        "plan" -> {
+                            val plan = subscriptions.find { it.id == arg.toLongOrNull() }
+                            if (plan != null) {
+                                val row = (subscriptionSummary.rows + subscriptionSummary.cancelled).find { it.plan.id == plan.id }
+                                SubscriptionSheet(
+                                    plan = plan,
+                                    draft = remember { plan.toDraft(today) },
+                                    row = row,
+                                    today = today,
+                                    fx = fx,
+                                    actions = SheetActions(
+                                        onSave = onSaved,
+                                        onAddRenewal = { charge ->
+                                            vm.recordRenewal(plan.id, charge) { result ->
+                                                if (result is RecordResult.Found) Toast.makeText(context, "${plan.name} is already in your expenses", Toast.LENGTH_SHORT).show()
+                                            }
+                                            close()
+                                        },
+                                        onSkipRenewal = { vm.skipRenewal(plan.id, it); close() },
+                                        onRemindToCancel = { vm.remindToCancel(plan.id); askForReminders() },
+                                        onKeep = { vm.keepSubscription(plan.id); close() },
+                                        onCancelled = { vm.markSubscriptionCancelled(plan.id); close() },
+                                        onDelete = { vm.deleteSubscription(plan.id); close() }
+                                    ),
+                                    onDismiss = close
+                                )
+                            }
+                        }
+                        "expense" -> transactions.find { it.id == arg.toLongOrNull() }?.let { tx ->
+                            SubscriptionSheet(null, remember { fromExpense(tx, today) }, null, today, fx, SheetActions(onSave = onSaved), onDismiss = close)
+                        }
+                        "suggest" -> subscriptionSummary.suggestions.find { it.key == arg }?.let { s ->
+                            SubscriptionSheet(null, remember { s.toDraft(today) }, null, today, fx, SheetActions(onSave = onSaved), onDismiss = close)
+                        }
+                        else -> SubscriptionSheet(null, remember { SubscriptionDraft(currency = defaultCurrency) }, null, today, fx, SheetActions(onSave = onSaved), onDismiss = close)
+                    }
+                }
+            }
+
             // Floating Bottom Dock: slides away while adding or editing
             AnimatedVisibility(
                 visible = showDock,
@@ -513,3 +724,7 @@ fun MainNavigation(
         }
     }
 }
+
+/** The live plan an expense pays for, matched by name, if one is tracked. */
+private fun trackedPlan(t: Transaction, plans: List<com.example.spendly.data.model.Subscription>) =
+    plans.firstOrNull { it.status != SubscriptionStatus.CANCELLED && (namesMatch(it.name, t.item) || namesMatch(it.name, t.merchant)) }
