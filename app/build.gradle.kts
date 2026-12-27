@@ -98,4 +98,7 @@ dependencies {
 
   // Home screen widgets
   implementation(libs.androidx.glance.appwidget)
+
+  // Subscription reminders
+  implementation(libs.androidx.work.runtime.ktx)
 }

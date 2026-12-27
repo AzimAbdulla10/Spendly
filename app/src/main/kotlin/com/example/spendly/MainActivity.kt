@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.spendly.sms.SmsNotifier
+import com.example.spendly.subscriptions.SubscriptionNotifier
 import com.example.spendly.ui.SpendlyViewModel
 import com.example.spendly.ui.components.LaunchGate
 import com.example.spendly.ui.theme.Motion
@@ -33,6 +34,9 @@ import com.example.spendly.widget.widgetTarget
 class MainActivity : ComponentActivity() {
     // Expense to open, set when an SMS expense notification or a widget row is tapped
     private var openTransactionId by mutableStateOf<Long?>(null)
+
+    // Subscription to open, set when a subscription reminder is tapped
+    private var openSubscriptionId by mutableStateOf<Long?>(null)
 
     // Screen to open, set when another part of a home screen widget is tapped
     private var widgetTarget by mutableStateOf<WidgetTarget?>(null)
@@ -51,6 +55,7 @@ class MainActivity : ComponentActivity() {
         }
         if (savedInstanceState == null) {
             openTransactionId = intent.transactionIdExtra()
+            openSubscriptionId = intent.subscriptionIdExtra()
             widgetTarget = intent.widgetTarget()
         }
 
@@ -103,6 +108,8 @@ class MainActivity : ComponentActivity() {
                         viewModel = viewModel,
                         openTransactionId = openTransactionId,
                         onTransactionOpened = { openTransactionId = null },
+                        openSubscriptionId = openSubscriptionId,
+                        onSubscriptionOpened = { openSubscriptionId = null },
                         widgetTarget = widgetTarget,
                         onWidgetTargetOpened = { widgetTarget = null }
                     )
@@ -114,6 +121,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.transactionIdExtra()?.let { openTransactionId = it }
+        intent.subscriptionIdExtra()?.let { openSubscriptionId = it }
         intent.widgetTarget()?.let { widgetTarget = it }
     }
 }
@@ -121,4 +129,8 @@ class MainActivity : ComponentActivity() {
 // Ignore the extra when Android replays the launching intent from Recents
 private fun Intent.transactionIdExtra(): Long? =
     getLongExtra(SmsNotifier.EXTRA_TRANSACTION_ID, 0L)
+        .takeIf { it > 0 && flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 }
+
+private fun Intent.subscriptionIdExtra(): Long? =
+    getLongExtra(SubscriptionNotifier.EXTRA_SUBSCRIPTION_ID, 0L)
         .takeIf { it > 0 && flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 }

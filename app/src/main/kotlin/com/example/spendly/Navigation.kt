@@ -121,6 +121,8 @@ fun MainNavigation(
     viewModel: SpendlyViewModel? = null,
     openTransactionId: Long? = null,
     onTransactionOpened: () -> Unit = {},
+    openSubscriptionId: Long? = null,
+    onSubscriptionOpened: () -> Unit = {},
     widgetTarget: WidgetTarget? = null,
     onWidgetTargetOpened: () -> Unit = {}
 ) {

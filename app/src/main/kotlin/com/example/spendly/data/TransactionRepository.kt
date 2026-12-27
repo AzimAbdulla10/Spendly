@@ -16,6 +16,7 @@ class TransactionRepository(private val dao: TransactionDao, private val rates: 
     /** The rows exactly as stored, for export and for comparing against an import. */
     suspend fun getAllStored(): List<Transaction> = dao.getAllOnce()
     suspend fun getStored(id: Long): Transaction? = dao.getById(id)
+    suspend fun storedBetween(from: LocalDate, to: LocalDate): List<Transaction> = dao.between(from, to)
 
     /** [sentTimeKnown] false: [smsKey] uses the time it arrived, so a key a little off still matches. */
     suspend fun isSmsRecorded(smsKey: String, merchant: String, amount: Double, date: LocalDate, sentTimeKnown: Boolean = true): Boolean =

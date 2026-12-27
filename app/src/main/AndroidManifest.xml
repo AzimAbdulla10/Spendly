@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <uses-permission android:name="android.permission.READ_SMS" />
+    <!-- Two local alerts, both private on the lock screen: an expense read from a bank SMS, and
+         subscription reminders (a renewal or a trial's end is near, a renewal can be added) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
@@ -36,6 +38,11 @@
                 <action android:name="android.provider.Telephony.SMS_RECEIVED" />
             </intent-filter>
         </receiver>
+        <!-- The buttons on subscription reminders; only Spendly's own notifications reach it -->
+        <receiver
+            android:name=".subscriptions.SubscriptionActionReceiver"
+            android:exported="false" />
+
         <!-- Home screen widgets -->
         <receiver
             android:name=".widget.OverviewWidgetReceiver"

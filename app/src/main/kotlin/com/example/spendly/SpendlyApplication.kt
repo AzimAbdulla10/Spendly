@@ -14,6 +14,13 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import com.example.spendly.data.model.SubscriptionStatus
+import com.example.spendly.subscriptions.SubscriptionNotifier
+import com.example.spendly.subscriptions.SubscriptionReminders
+import com.example.spendly.subscriptions.addStillWanted
+import java.time.LocalDate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -41,6 +48,21 @@ class SpendlyApplication : Application() {
             repository.getAllTransactions().conflate().collect { refreshWidgets() }
         }
         preferences.onChange { refreshWidgets() }
+        // Subscription reminders run only while a plan isn't cancelled; Delete all stops them
+        appScope.launch {
+            subscriptions.all()
+                .map { plans -> plans.any { it.status != SubscriptionStatus.CANCELLED } }
+                .distinctUntilChanged()
+                .collect { SubscriptionReminders.schedule(this@SpendlyApplication, it, subscriptions) }
+        }
+        // A reminder for a plan just cancelled or deleted, or an add ask just answered, goes at once
+        appScope.launch {
+            subscriptions.all().conflate().collect { plans ->
+                val today = LocalDate.now()
+                val expenses = repository.storedBetween(today.minusDays(14), today.plusDays(3))
+                SubscriptionNotifier.tidy(this@SpendlyApplication, plans, today) { addStillWanted(it, today, expenses) }
+            }
+        }
         // One sync at a time; a request while one runs makes exactly one more run after it
         appScope.launch {
             for (request in rateSync) {
