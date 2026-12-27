@@ -1,6 +1,10 @@
 package com.example.spendly.data
 
 import com.example.spendly.data.model.Category
+import com.example.spendly.data.model.Cycle
+import com.example.spendly.data.model.PaidBy
+import com.example.spendly.data.model.Subscription
+import com.example.spendly.data.model.SubscriptionStatus
 import com.example.spendly.data.model.Transaction
 import com.example.spendly.data.model.TransactionSource
 import com.example.spendly.data.model.TransactionStatus
@@ -21,9 +25,19 @@ fun InputStream.readAtMost(limit: Int): ByteArray? {
     }
 }
 
+private fun count(n: Int, one: String, many: String) = "$n ${if (n == 1) one else many}"
+
+/** How an export went: how many expenses and subscriptions the file holds. */
+data class ExportResult(val expenses: Int, val subscriptions: Int) {
+    val message: String
+        get() = "Exported " + count(expenses, "expense", "expenses") +
+            if (subscriptions > 0) " and " + count(subscriptions, "subscription", "subscriptions") else ""
+}
+
 /** How an import went: what was added, and what wasn't and why. */
 data class ImportResult(
     val added: Int = 0,
+    val subscriptions: Int = 0,
     // Rows in the file that couldn't be read (no date, no amount)
     val skipped: Int = 0,
     // Added rows left to review: SMS expenses not yet checked, and rows in a currency the app doesn't know
@@ -39,7 +53,12 @@ data class ImportResult(
             Failure.NotSpendly -> "That isn't a Spendly CSV file"
             Failure.CouldNotSave -> "Couldn't save the expenses. Nothing was imported"
             null -> listOfNotNull(
-                if (added == 0) "Nothing new in that file" else "Imported $added ${if (added == 1) "expense" else "expenses"}",
+                when {
+                    added == 0 && subscriptions == 0 -> "Nothing new in that file"
+                    added == 0 -> "Imported " + count(subscriptions, "subscription", "subscriptions")
+                    else -> "Imported " + count(added, "expense", "expenses")
+                },
+                if (added > 0 && subscriptions > 0) count(subscriptions, "subscription", "subscriptions") else null,
                 if (toReview > 0) "$toReview to check" else null,
                 if (skipped > 0) "skipped $skipped ${if (skipped == 1) "row" else "rows"} it couldn't read" else null
             ).joinToString(" \u00B7 ")
@@ -49,11 +68,17 @@ data class ImportResult(
 /**
  * Expenses as a CSV file, one per row: the export in Settings, and the import that reads it back.
  * Any spreadsheet opens it. Ids aren't written, so importing never overwrites an expense.
+ * Subscriptions follow as rows of kind "subscription" with no date, which Spendly 1.3 and older
+ * skip as rows they can't read.
  */
 object CsvBackup {
-    private val header = listOf("date", "time", "amount", "currency", "category", "item", "merchant", "notes", "source", "status", "paid_back", "owed", "my_share", "rate", "rate_currency", "rate_source", "sms_key")
+    private val header = listOf(
+        "date", "time", "amount", "currency", "category", "item", "merchant", "notes", "source", "status", "paid_back", "owed", "my_share", "rate", "rate_currency", "rate_source", "sms_key",
+        "kind", "cycle", "cycle_days", "anchor", "free_trial", "paid_by", "remind_days", "sub_status", "cancelled_on", "last_recorded", "uid"
+    )
+    private const val KindSubscription = "subscription"
 
-    fun write(transactions: List<Transaction>): String = buildString {
+    fun write(transactions: List<Transaction>, subscriptions: List<Subscription> = emptyList()): String = buildString {
         // A byte order mark, so Excel reads the file as UTF-8 (₹ and payee names)
         append('\uFEFF')
         appendLine(header.joinToString(","))
@@ -63,8 +88,18 @@ object CsvBackup {
                     t.date.toString(), t.time?.toString().orEmpty(), t.amount.toString(), t.currency,
                     t.category.name, guard(t.item), guard(t.merchant), guard(t.notes), t.source.name, t.status.name, t.paidBack.toString(), t.owed.toString(), t.myShare?.toString().orEmpty(),
                     t.rate?.toString().orEmpty(), t.rateCurrency.orEmpty(), t.rateSource, t.smsKey.orEmpty()
-                ).joinToString(",") { quote(it) }
+                ).plus(List(11) { "" }).joinToString(",") { quote(it) }
             )
+        }
+        for (p in subscriptions) {
+            val row = mapOf(
+                "amount" to p.amount.toString(), "currency" to p.currency, "category" to p.category.name, "item" to guard(p.name),
+                "kind" to KindSubscription, "cycle" to p.cycle.name, "cycle_days" to p.cycleDays.toString(), "anchor" to p.anchor.toString(),
+                "free_trial" to p.freeTrial.toString(), "paid_by" to p.paidBy.name, "remind_days" to p.remindDays.toString(),
+                "sub_status" to p.status.name, "cancelled_on" to p.cancelledOn?.toString().orEmpty(),
+                "last_recorded" to p.lastRecorded?.toString().orEmpty(), "uid" to p.uid
+            )
+            appendLine(header.joinToString(",") { quote(row[it].orEmpty()) })
         }
     }
 
@@ -74,16 +109,21 @@ object CsvBackup {
      */
     fun read(text: String, displayCurrency: String = "INR"): List<Transaction>? = readFile(text, displayCurrency)?.expenses
 
-    /** A file's expenses, with how many rows couldn't be read. */
-    data class File(val expenses: List<Transaction>, val skipped: Int)
+    /** A file's expenses and subscriptions, with how many rows couldn't be read. */
+    data class File(val expenses: List<Transaction>, val skipped: Int, val subscriptions: List<Subscription> = emptyList())
 
     fun readFile(text: String, displayCurrency: String = "INR"): File? {
         val rows = parseRows(text.removePrefix("\uFEFF"))
         val columns = rows.firstOrNull()?.map { it.trim().lowercase() } ?: return null
         if ("date" !in columns || "amount" !in columns) return null
         var skipped = 0
+        val subscriptions = mutableListOf<Subscription>()
         val expenses = rows.drop(1).filter { row -> row.any { it.isNotBlank() } }.mapNotNull { row ->
             fun cell(name: String) = row.getOrNull(columns.indexOf(name))?.trim().orEmpty()
+            if (cell("kind") == KindSubscription) {
+                plan(::cell)?.let { subscriptions += it } ?: skipped++
+                return@mapNotNull null
+            }
             val date = runCatching { LocalDate.parse(cell("date")) }.getOrNull()
             val amount = number(cell("amount"))?.takeIf { it < MaxAmount }
             if (date == null || amount == null) {
@@ -116,7 +156,36 @@ object CsvBackup {
                 smsKey = cell("sms_key").ifEmpty { null }
             )
         }
-        return File(expenses, skipped)
+        return File(expenses, skipped, subscriptions)
+    }
+
+    // A plan row needs a name, a real amount, a known currency and a valid anchor (and 7 to 365
+    // days for a custom cycle); names this version doesn't know fall back as the database's do
+    private fun plan(cell: (String) -> String): Subscription? {
+        val name = unguard(cell("item")).takeIf { it.isNotBlank() } ?: return null
+        val amount = number(cell("amount"))?.takeIf { it < MaxAmount } ?: return null
+        val currency = cell("currency").uppercase().takeIf { it in supportedCurrencies } ?: return null
+        val anchor = runCatching { LocalDate.parse(cell("anchor")) }.getOrNull() ?: return null
+        val cycle = Cycle.entries.firstOrNull { it.name == cell("cycle") } ?: Cycle.MONTHLY
+        val days = cell("cycle_days").toIntOrNull() ?: 0
+        if (cycle == Cycle.DAYS && days !in 7..365) return null
+        fun date(name: String) = runCatching { LocalDate.parse(cell(name)) }.getOrNull()
+        return Subscription(
+            uid = cell("uid").ifEmpty { java.util.UUID.randomUUID().toString() },
+            name = name,
+            amount = amount,
+            currency = currency,
+            category = Category.entries.firstOrNull { it.name == cell("category") } ?: Category.SUBSCRIPTIONS,
+            cycle = cycle,
+            cycleDays = if (cycle == Cycle.DAYS) days else 0,
+            anchor = anchor,
+            freeTrial = cell("free_trial") == "true",
+            paidBy = PaidBy.entries.firstOrNull { it.name == cell("paid_by") } ?: PaidBy.OTHER,
+            remindDays = cell("remind_days").toIntOrNull()?.takeIf { it in listOf(0, 1, 3, 7) } ?: 0,
+            status = SubscriptionStatus.entries.firstOrNull { it.name == cell("sub_status") } ?: SubscriptionStatus.ACTIVE,
+            cancelledOn = date("cancelled_on"),
+            lastRecorded = date("last_recorded")
+        )
     }
 
     /**
@@ -142,7 +211,7 @@ object CsvBackup {
 
     // Larger than any real expense; also keeps "1e15" style typos out of the totals
     private const val MaxAmount = 1e12
-    private val rateSources = setOf(RateSource.NONE, RateSource.ESTIMATED, RateSource.FETCHED, RateSource.MANUAL)
+    private val rateSources = setOf(RateSource.NONE, RateSource.ESTIMATED, RateSource.FETCHED, RateSource.MANUAL, RateSource.LATEST)
 
     /** A real, positive number, or null ("Infinity", "NaN" and "1e999" all parse as doubles). */
     private fun number(cell: String): Double? = cell.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }

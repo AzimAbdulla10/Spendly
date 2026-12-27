@@ -1,6 +1,10 @@
 package com.example.spendly.data
 
 import com.example.spendly.data.model.Category
+import com.example.spendly.data.model.Cycle
+import com.example.spendly.data.model.PaidBy
+import com.example.spendly.data.model.Subscription
+import com.example.spendly.data.model.SubscriptionStatus
 import com.example.spendly.data.model.Transaction
 import com.example.spendly.data.model.TransactionSource
 import com.example.spendly.data.model.TransactionStatus
@@ -204,5 +208,67 @@ class CsvBackupTest {
         assertEquals("AED", read[0].currency)
         assertEquals(null, read[0].rate)
         assertEquals(RateSource.NONE, read[0].rateSource)
+    }
+
+    private val plans = listOf(
+        Subscription(id = 3, uid = "a1", name = "Netflix", amount = 649.0, currency = "INR", anchor = LocalDate.of(2026, 12, 20), paidBy = PaidBy.OTHER, lastRecorded = LocalDate.of(2026, 12, 20)),
+        Subscription(
+            id = 4, uid = "b2", name = "=Jio recharge", amount = 349.0, currency = "INR", category = Category.UTILITIES, cycle = Cycle.DAYS, cycleDays = 28,
+            anchor = LocalDate.of(2026, 12, 1), freeTrial = true, paidBy = PaidBy.BANK, remindDays = 3,
+            status = SubscriptionStatus.CANCELLED, cancelledOn = LocalDate.of(2026, 12, 10)
+        ),
+        Subscription(id = 5, uid = "c3", name = "ChatGPT Plus", amount = 20.0, currency = "USD", anchor = LocalDate.of(2026, 12, 18), paidBy = PaidBy.CREDIT_CARD, status = SubscriptionStatus.TO_CANCEL)
+    )
+
+    @Test
+    fun writeThenRead_keepsSubscriptions() {
+        val file = CsvBackup.readFile(CsvBackup.write(expenses, plans))!!
+        assertEquals(expenses.map { it.copy(id = 0) }, file.expenses)
+        // Reminder markers aren't exported: an import starts them afresh
+        assertEquals(plans.map { it.copy(id = 0) }, file.subscriptions)
+        assertEquals(0, file.skipped)
+    }
+
+    @Test
+    fun aPlanRowHasNoDate_soOlderVersionsSkipIt() {
+        val lines = CsvBackup.write(emptyList(), plans.take(1)).removePrefix("\uFEFF").lines()
+        assertEquals(28, lines[0].split(',').size)
+        assertEquals("", lines[1].split(',')[0])
+        assertEquals("subscription", lines[1].split(',')[17])
+    }
+
+    @Test
+    fun anOldFileWithout_theNewColumns_importsAsBefore() {
+        val old = "date,time,amount,currency,category,item,merchant,notes,source,status,paid_back,owed,my_share,rate,rate_currency,rate_source,sms_key\n" +
+            "2026-11-10,08:15,450.5,INR,FOOD,Dosa,,,MANUAL,CONFIRMED,false,false,,,,NONE,\n"
+        val file = CsvBackup.readFile(old)!!
+        assertEquals(1, file.expenses.size)
+        assertEquals(emptyList<Subscription>(), file.subscriptions)
+    }
+
+    @Test
+    fun planRowsItCannotRead_areCountedAsSkipped() {
+        val text = CsvBackup.write(emptyList(), plans)
+            .replace(",649.0,INR,", ",649.0,XYZ,")
+            .replace(",DAYS,28,", ",DAYS,400,")
+        val file = CsvBackup.readFile(text)!!
+        assertEquals(listOf("c3"), file.subscriptions.map { it.uid })
+        assertEquals(2, file.skipped)
+    }
+
+    @Test
+    fun writeThenRead_keepsALatestRate() {
+        val renewal = Transaction(amount = 20.0, currency = "USD", merchant = "", item = "ChatGPT Plus", category = Category.SUBSCRIPTIONS,
+            date = LocalDate.of(2026, 12, 18), rate = 94.1106, rateCurrency = "INR", rateSource = RateSource.LATEST)
+        assertEquals(RateSource.LATEST, CsvBackup.read(CsvBackup.write(listOf(renewal)))!!.single().rateSource)
+    }
+
+    @Test
+    fun messagesNameExpensesAndSubscriptions() {
+        assertEquals("Exported 412 expenses and 10 subscriptions", ExportResult(412, 10).message)
+        assertEquals("Exported 1 expense", ExportResult(1, 0).message)
+        assertEquals("Imported 12 expenses \u00B7 10 subscriptions", ImportResult(12, subscriptions = 10).message)
+        assertEquals("Imported 1 subscription", ImportResult(0, subscriptions = 1).message)
+        assertEquals("Imported 12 expenses \u00B7 1 subscription \u00B7 1 to check", ImportResult(12, subscriptions = 1, toReview = 1).message)
     }
 }

@@ -126,7 +126,7 @@ fun MainNavigation(
 ) {
     val context = LocalContext.current.applicationContext as SpendlyApplication
     val vm: SpendlyViewModel = viewModel ?: viewModel(
-        factory = SpendlyViewModel.provideFactory(context.repository, context.preferences, context.rates, context::syncRates)
+        factory = SpendlyViewModel.provideFactory(context.repository, context.subscriptions, context.preferences, context.rates, context::syncRates)
     )
 
     val transactions by vm.transactions.collectAsStateWithLifecycle()

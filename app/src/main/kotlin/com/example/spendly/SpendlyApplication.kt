@@ -4,6 +4,7 @@ import android.app.Application
 import android.util.Log
 import com.example.spendly.data.Rates
 import com.example.spendly.data.SpendlyPreferences
+import com.example.spendly.data.SubscriptionRepository
 import com.example.spendly.data.TransactionRepository
 import com.example.spendly.data.db.SpendlyDatabase
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -23,6 +24,7 @@ class SpendlyApplication : Application() {
     val preferences by lazy { SpendlyPreferences(this) }
     val rates by lazy { Rates(this, preferences.defaultCurrency) }
     val repository by lazy { TransactionRepository(database.transactionDao(), rates) }
+    val subscriptions by lazy { SubscriptionRepository(database, rates, this) }
 
     // Background work here is widgets and rates: a failure in it, such as the widget host having
     // died, must never take the app down. Only the exception's class is logged, never its message

@@ -4,6 +4,7 @@ import com.example.spendly.ui.components.GroupedAmount
 import com.example.spendly.ui.components.popupFieldColors
 import com.example.spendly.data.formatMoney
 import android.content.pm.ApplicationInfo
+import com.example.spendly.data.ExportResult
 import com.example.spendly.data.ImportResult
 import android.net.Uri
 import androidx.compose.foundation.text.KeyboardOptions
@@ -130,7 +131,7 @@ fun SettingsScreen(
     monthlyBudget: Double = 0.0,
     onMonthlyBudgetChanged: (Double) -> Unit = {},
     expenseCount: Int = 0,
-    onExport: (Uri, (Int?) -> Unit) -> Unit = { _, _ -> },
+    onExport: (Uri, (ExportResult?) -> Unit) -> Unit = { _, _ -> },
     onImport: (Uri, (ImportResult) -> Unit) -> Unit = { _, _ -> },
     onClearAllData: () -> Unit = {},
     onLoadSampleData: () -> Unit = {},
@@ -145,8 +146,8 @@ fun SettingsScreen(
     var dataMessage by remember { mutableStateOf<String?>(null) }
     val isDebugBuild = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-        if (uri != null) onExport(uri) { count ->
-            dataMessage = if (count == null) "Couldn't save the file" else "Exported $count ${if (count == 1) "expense" else "expenses"}"
+        if (uri != null) onExport(uri) { result ->
+            dataMessage = result?.message ?: "Couldn't save the file"
         }
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->

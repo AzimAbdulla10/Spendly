@@ -34,7 +34,18 @@ import kotlinx.coroutines.flow.combine
 import java.time.YearMonth
 import android.net.Uri
 import com.example.spendly.data.CsvBackup
+import com.example.spendly.data.ExportResult
 import com.example.spendly.data.ImportResult
+import com.example.spendly.data.RecordResult
+import com.example.spendly.data.SubscriptionRepository
+import com.example.spendly.data.model.Subscription
+import com.example.spendly.data.model.SubscriptionStatus
+import com.example.spendly.subscriptions.HomeChip
+import com.example.spendly.subscriptions.SubscriptionSummary
+import com.example.spendly.subscriptions.dayMonth
+import com.example.spendly.subscriptions.homeChips
+import com.example.spendly.subscriptions.priceText
+import com.example.spendly.subscriptions.summarize
 import com.example.spendly.data.readAtMost
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -43,8 +54,12 @@ import kotlinx.coroutines.withContext
 /** What was spent in one currency: in that currency, and what it comes to in the display currency. */
 data class CurrencySpend(val currency: String, val own: Double, val converted: Double, val count: Int)
 
+/** Something just done to a subscription, offered back for a few seconds. */
+data class SubscriptionUndo(val message: String, val plan: Subscription, val addedExpenseId: Long? = null)
+
 class SpendlyViewModel(
     private val repository: TransactionRepository,
+    private val subscriptionRepo: SubscriptionRepository,
     private val preferences: SpendlyPreferences,
     private val rates: Rates,
     // Refreshes rates and settles guessed ones in the background; safe to call offline
@@ -191,6 +206,100 @@ class SpendlyViewModel(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = List(7) { 0.0 }
         )
+
+    // ---- Subscriptions
+
+    // Null until the first read, like the expenses
+    private val loadedPlans: StateFlow<List<Subscription>?> = subscriptionRepo.all()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    val subscriptions: StateFlow<List<Subscription>> = loadedPlans
+        .map { it.orEmpty() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** Whether the plans have been read yet, so a plan opened from a notification can be found. */
+    val subscriptionsLoaded: StateFlow<Boolean> = loadedPlans
+        .map { it != null }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    /** What the plans cost, what each needs, and payees that look like subscriptions. Never part of Spent. */
+    val subscriptionSummary: StateFlow<SubscriptionSummary> =
+        combine(subscriptions, transactions, rates.fx, _today, subscriptionRepo.dismissed) { plans, list, fx, today, dismissed ->
+            summarize(plans, today, list, fx, dismissed)
+        }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SubscriptionSummary())
+
+    val subscriptionChips: StateFlow<List<HomeChip>> = combine(subscriptions, _today) { plans, today -> homeChips(plans, today) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private val _subscriptionUndo = MutableStateFlow<SubscriptionUndo?>(null)
+    val subscriptionUndo: StateFlow<SubscriptionUndo?> = _subscriptionUndo.asStateFlow()
+
+    fun clearSubscriptionUndo() {
+        _subscriptionUndo.value = null
+    }
+
+    /** Saves a new or edited plan; [recordedUpTo] is a charge already in the expenses. */
+    fun saveSubscription(plan: Subscription, recordedUpTo: java.time.LocalDate? = null) {
+        viewModelScope.launch { subscriptionRepo.save(plan, _today.value, recordedUpTo) }
+    }
+
+    fun remindToCancel(id: Long) {
+        viewModelScope.launch { subscriptionRepo.remindToCancel(id) }
+    }
+
+    fun keepSubscription(id: Long) {
+        viewModelScope.launch { subscriptionRepo.keepIt(id, _today.value) }
+    }
+
+    fun markSubscriptionCancelled(id: Long) {
+        viewModelScope.launch {
+            val before = subscriptionRepo.byId(id) ?: return@launch
+            subscriptionRepo.markCancelled(id, _today.value)
+            _subscriptionUndo.value = SubscriptionUndo("${before.name} marked cancelled", before)
+        }
+    }
+
+    /** One tap on Add: the renewal becomes an expense, exactly once. [onDone] says what happened. */
+    fun recordRenewal(id: Long, charge: java.time.LocalDate, onDone: (RecordResult) -> Unit = {}) {
+        viewModelScope.launch {
+            val before = subscriptionRepo.byId(id)
+            val result = subscriptionRepo.recordRenewal(id, charge)
+            if (result is RecordResult.Added && before != null) {
+                val price = before.priceText(rates.fx.value.display)
+                _subscriptionUndo.value = SubscriptionUndo("Added $price for ${before.name}", before, result.expenseId)
+            }
+            onDone(result)
+        }
+    }
+
+    fun skipRenewal(id: Long, charge: java.time.LocalDate) {
+        viewModelScope.launch {
+            val before = subscriptionRepo.byId(id) ?: return@launch
+            subscriptionRepo.skipRenewal(id, charge)
+            val day = dayMonth(charge)
+            _subscriptionUndo.value = SubscriptionUndo("Skipped ${before.name}'s $day renewal", before)
+        }
+    }
+
+    fun deleteSubscription(id: Long) {
+        viewModelScope.launch { subscriptionRepo.delete(id) }
+    }
+
+    /** Puts the plan back as it was and takes back an expense the action added. */
+    fun undoSubscription() {
+        val undo = _subscriptionUndo.value ?: return
+        _subscriptionUndo.value = null
+        viewModelScope.launch {
+            undo.addedExpenseId?.let { repository.deleteById(it) }
+            subscriptionRepo.restore(undo.plan)
+        }
+    }
+
+    fun dismissSuggestion(key: String) = subscriptionRepo.dismissSuggestion(key)
+
+    /** When the reminder job last ran, for the "Reminders may be late" card. */
+    fun subscriptionLastCheck(): Long? = subscriptionRepo.lastCheck
 
     /**
      * Saves an expense on [date] in [currency]; one for today gets the time too, a backdated one
@@ -361,17 +470,18 @@ class SpendlyViewModel(
         }
     }
 
-    /** Writes every expense to [uri] as CSV; [onDone] gets how many, or null if it failed. */
-    fun exportTo(context: android.content.Context, uri: Uri, onDone: (Int?) -> Unit) {
+    /** Writes every expense and subscription to [uri] as CSV; [onDone] gets how many, or null if it failed. */
+    fun exportTo(context: android.content.Context, uri: Uri, onDone: (ExportResult?) -> Unit) {
         viewModelScope.launch {
             val count = withContext(Dispatchers.IO) {
                 runCatching {
                     val all = repository.getAllStored()
+                    val plans = subscriptionRepo.allOnce()
                     // Built in full before the file is opened, since opening it empties it: a failure
                     // while reading or formatting leaves an existing file as it was
-                    val bytes = CsvBackup.write(all).toByteArray()
+                    val bytes = CsvBackup.write(all, plans).toByteArray()
                     context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(bytes) }
-                    all.size
+                    ExportResult(all.size, plans.size)
                 }.rethrowCancellation().getOrNull()
             }
             onDone(count)
@@ -395,9 +505,11 @@ class SpendlyViewModel(
                     else -> runCatching {
                         val fresh = CsvBackup.newOnes(file.expenses, repository.getAllStored())
                         repository.insertAll(fresh)
+                        val plans = subscriptionRepo.importPlans(file.subscriptions, _today.value)
                         syncRates()
                         ImportResult(
                             added = fresh.size,
+                            subscriptions = plans,
                             skipped = file.skipped,
                             toReview = fresh.count { it.status == TransactionStatus.NEEDS_REVIEW }
                         )
@@ -414,6 +526,7 @@ class SpendlyViewModel(
     fun clearAllData() {
         viewModelScope.launch {
             repository.clearAll()
+            subscriptionRepo.clearAll()
             // A fresh start: a scan may bring back any SMS, including ones deleted before
             preferences.clearDismissedSms()
         }
@@ -429,6 +542,7 @@ class SpendlyViewModel(
     companion object {
         fun provideFactory(
             repository: TransactionRepository,
+            subscriptions: SubscriptionRepository,
             preferences: SpendlyPreferences,
             rates: Rates,
             syncRates: () -> Unit
@@ -436,7 +550,7 @@ class SpendlyViewModel(
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return SpendlyViewModel(repository, preferences, rates, syncRates) as T
+                    return SpendlyViewModel(repository, subscriptions, preferences, rates, syncRates) as T
                 }
             }
     }

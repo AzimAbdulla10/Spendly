@@ -3,6 +3,9 @@ package com.example.spendly.data.db
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.spendly.data.RecordResult
+import com.example.spendly.data.Rates
+import com.example.spendly.data.SubscriptionRepository
 import com.example.spendly.data.model.Category
 import com.example.spendly.data.model.PaidBy
 import com.example.spendly.data.model.Subscription
@@ -10,6 +13,7 @@ import com.example.spendly.data.model.Transaction
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
@@ -49,5 +53,36 @@ class SubscriptionDaoTest {
         dao.deleteAll()
         assertEquals(0, dao.allOnce().size)
         assertEquals(1, db.transactionDao().getAllOnce().size)
+    }
+
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val repo = SubscriptionRepository(db, Rates(context, "INR"), context)
+
+    @Test
+    fun recordRenewal_twiceForOneChargeAddsOneExpense() = runBlocking {
+        val id = dao.upsert(netflix)
+        val first = repo.recordRenewal(id, day)
+        val second = repo.recordRenewal(id, day)
+        assertTrue(first is RecordResult.Added)
+        assertEquals(RecordResult.Already, second)
+        val saved = db.transactionDao().getAllOnce().single()
+        assertEquals("Netflix", saved.item)
+        assertEquals(649.0, saved.amount, 0.0)
+        assertEquals(day, saved.date)
+    }
+
+    @Test
+    fun recordRenewal_findsOneAlreadyTypedTwoDaysOff() = runBlocking {
+        val id = dao.upsert(netflix)
+        db.transactionDao().insertTransaction(Transaction(amount = 649.0, currency = "INR", merchant = "", category = Category.SUBSCRIPTIONS, date = day.plusDays(2), item = "Netflix"))
+        assertTrue(repo.recordRenewal(id, day) is RecordResult.Found)
+        assertEquals(1, db.transactionDao().getAllOnce().size)
+        assertEquals(day, dao.byId(id)!!.lastRecorded)
+    }
+
+    @Test
+    fun recordRenewal_forADeletedPlanAddsNothing() = runBlocking {
+        assertEquals(RecordResult.Gone, repo.recordRenewal(99, day))
+        assertEquals(0, db.transactionDao().getAllOnce().size)
     }
 }
