@@ -1,6 +1,6 @@
 # Subscriptions and reminders to cancel: design
 
-Drafted on 25 Dec 2026, not built yet. Two independent designs were checked against the code and merged; this is the result. Mock-ups: [screens](mockups/subscriptions-screens.png) and [adding one, and the reminders](mockups/subscriptions-adding-and-reminders.png).
+Drafted on 25 Dec 2026 and built in 1.4.0 on 27 Dec 2026. One thing was added on request while building: a dismissible "Looks like a subscription" suggestion for a payee with three steady charges at about the same amount (`subscriptions/Suggestions.kt`), which this design had left out as guessing. It only suggests; nothing is tracked until you tap Track. Two independent designs were checked against the code and merged; this is the result. Mock-ups: [screens](mockups/subscriptions-screens.png) and [adding one, and the reminders](mockups/subscriptions-adding-and-reminders.png).
 
 One change from the merged design, made while drawing: for a plan marked "Remind me to cancel", its sheet opens with the deadline, "I've cancelled it" and "Keep it" at the top, above the fields, because that is the decision the sheet is opened for.
 

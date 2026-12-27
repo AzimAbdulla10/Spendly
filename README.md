@@ -38,6 +38,12 @@ https://github.com/user-attachments/assets/2452b959-6baa-410a-b77b-9c195d9d205b
 - Calendar shows a month grid with each day shaded by how much was spent, a dot on today, and the expenses for the selected date. An expense can be added straight onto a past day.
 - Insights has a six-month or seven-day trend chart with the category breakdown, and says how much more or less you have spent than by the same day last month. Tapping a category there or on Home opens its expenses. In Weekly mode a grid in the style of GitHub's contribution graph shows the week by day and time of day.
 
+**Subscriptions**
+- Keep a list of the plans you pay for (Netflix, a gym, a yearly Amazon Prime) with what they cost each month and each year. A plan never adds to Spent on its own: each renewal counts once, as an expense, through your bank's SMS, your credit card bill, or one tap on Add for anything paid another way.
+- Turn any expense into a plan with the repeat button on Edit expense. Spendly also notices payees that charge about the same amount at a steady interval and offers "Looks like a subscription"; nothing is tracked until you tap Track.
+- Reminders before a free trial ends, before each charge of a plan you mean to cancel, and a week before yearly renewals. Their buttons (I've cancelled, Keep it, Add expense) work without opening the app.
+- When your bank's AutoPay notice names a plan you meant to cancel, or already cancelled, Spendly warns you before the money goes.
+
 **Bank SMS**
 - Incoming SMS, and the last 90 days of the inbox on request, are parsed on the device with regular expressions. Only debits that name an account (`a/c`, `acct` or `account`) are recorded. Payments that failed, were reversed or are only due later, credits, card and wallet alerts, FASTag messages and texts from ordinary phone numbers are skipped.
 - Common Indian merchants are categorised automatically, and changing a payee's category is remembered for its next SMS.
@@ -45,7 +51,7 @@ https://github.com/user-attachments/assets/2452b959-6baa-410a-b77b-9c195d9d205b
 - A notification confirms each recorded expense, and tapping it opens that expense.
 
 **Your data**
-- Export every expense to a CSV file, and import it back on this or another phone. Importing the same file twice adds nothing.
+- Export every expense and subscription to a CSV file, and import it back on this or another phone. Importing the same file twice adds nothing.
 
 **Home screen widgets**
 
@@ -91,7 +97,7 @@ The screenshots use the demo expenses from Settings, Load sample data.
 
 - No analytics, no accounts and no remote services. The internet permission is used for one thing: downloading a public exchange-rates file. No request carries anything about you or your expenses.
 - Expenses live in a local Room database and preferences in the app's private storage. Android backup and device transfer are switched off for the app, so nothing is copied to a cloud account.
-- The only permissions are `READ_SMS` and `RECEIVE_SMS`, used to parse bank debit alerts locally, and `POST_NOTIFICATIONS`, used only for the alert shown when an SMS expense is recorded. SMS is read only after you grant the permission in Settings, and a switch there turns it off again. Message text is never written to the system log.
+- The only permissions are `READ_SMS` and `RECEIVE_SMS`, used to parse bank debit alerts locally, and `POST_NOTIFICATIONS`, used only for the alert shown when an SMS expense is recorded and for subscription reminders. Reminders come from a WorkManager job that reads the local database every few hours; it makes no network requests. SMS is read only after you grant the permission in Settings, and a switch there turns it off again. Message text is never written to the system log.
 - Expenses can be exported to a CSV file from Settings, and all data can be deleted there too.
 
 ## Tech stack
@@ -101,6 +107,7 @@ The screenshots use the demo expenses from Settings, Load sample data.
 | Language | Kotlin 2.3 (JVM toolchain 17) |
 | UI | Jetpack Compose, Material 3 |
 | Widgets | Jetpack Glance |
+| Reminders | WorkManager 2.7 |
 | Architecture | MVVM with a repository, Kotlin Coroutines and Flow |
 | Storage | Room 2.7 and SharedPreferences |
 | Navigation | Navigation 3 with typed `NavKey` destinations |
@@ -114,12 +121,14 @@ app/src/main/kotlin/com/example/spendly/
   MainActivity.kt, Navigation.kt      Single activity, screen routing and transitions
   SpendlyApplication.kt               Database, repository, preferences and widget refresh
   data/                               Room entities, DAO, repository, preferences, sample data
-  sms/                                SMS parser, reader, receiver and notifier
+  sms/                                SMS parser, AutoPay notices, reader, receiver and notifier
+  subscriptions/                      Renewal dates, reminders, suggestions, the reminder job and its notifications
   widget/                             Glance widgets, their data and the widget settings screen
   ui/
     home/  calendar/  insights/       Main screens
     activity/  categories/  settings/ Lists and preferences
     transaction/                      Add and edit expense screens
+    subscriptions/                    Subscriptions screen and the add / edit sheet
     components/                       Dock, charts, rows, reveal and motion helpers
     theme/                            Colours, typography, theme tokens and motion
 ```
@@ -157,7 +166,7 @@ The release build starts faster and animates more smoothly than debug, so use it
 ./gradlew testDebugUnitTest
 ```
 
-The unit tests cover the SMS parser (including bank alert formats that must be skipped, sender filtering and categories), CSV export and import, the sample data and the period picker.
+The unit tests cover the SMS parser (including bank alert formats that must be skipped, sender filtering and categories), AutoPay notices, renewal dates, reminders and subscription suggestions, CSV export and import, the sample data and the period picker. Room migrations and the subscription DAO run on a device or emulator with `./gradlew connectedDebugAndroidTest`.
 
 ## Design notes
 
