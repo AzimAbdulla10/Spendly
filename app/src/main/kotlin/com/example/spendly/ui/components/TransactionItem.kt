@@ -43,6 +43,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import com.example.spendly.ui.theme.SpaceGroteskFontFamily
 import com.example.spendly.ui.theme.SpendlyTheme
 import com.example.spendly.ui.theme.getIcon
@@ -75,6 +77,30 @@ fun TransactionItem(
 ) {
     val colors = SpendlyTheme.colors
     val catColor = stitchCategoryColors[transaction.category] ?: colors.textMuted
+    val today = LocalToday.current
+    // Clock patterns go on transaction.time (a LocalTime), never on the LocalDate
+    val is24Hour = android.text.format.DateFormat.is24HourFormat(LocalContext.current)
+    val formattedTime = transaction.time?.format(if (is24Hour) Clock24 else Clock12)
+    // Today's rows say when in the day; older ones just the day, and only where no heading names it
+    val whenLabel = when {
+        !showDate -> formattedTime
+        transaction.date == today -> formattedTime ?: "Today"
+        transaction.date == today.minusDays(1) -> "Yesterday"
+        else -> transaction.date.format(if (transaction.date.year == today.year) DayMonth else DayMonthYear)
+    }.orEmpty()
+    // Always the amount as it was paid, in its own currency; totals do the converting
+    val ownSymbol = if (transaction.isForeign) foreignSymbol(transaction.currency) else currencySymbol(transaction.currency)
+    // What happens to the money, in one caption: owed is amber, settled is quiet
+    val moneyCaption = if (transaction.status == TransactionStatus.NEEDS_REVIEW) null else when {
+        transaction.owed && transaction.myShare != null -> "${formatMoney(ownSymbol, transaction.ownOwed)} owed"
+        transaction.owed -> "Owed back"
+        transaction.myShare != null -> "My share ${formatMoney(ownSymbol, transaction.ownSpend)}"
+        transaction.paidBack -> "Paid back"
+        // In another currency: what it comes to in the one totals are shown in
+        transaction.isForeign -> "\u2248 ${formatMoney(currencySymbol, transaction.converted)}"
+        else -> null
+    }
+    val hasMoneyCaption = moneyCaption != null || transaction.status == TransactionStatus.NEEDS_REVIEW
 
     Row(
         modifier = modifier
@@ -83,23 +109,24 @@ fun TransactionItem(
             .heightIn(min = 56.dp)
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 4.dp),
+            .padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Leading category badge: neutral surface, icon in the secondary text role
+        // Leading category badge: the one mark of the category, in its own hue on a faint wash of it
         Box(
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(colors.containerHigh),
+                .background(catColor.copy(alpha = if (colors.isDark) 0.16f else 0.14f)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = transaction.category.getIcon(),
                 // The caption under the title already names the category
                 contentDescription = null,
-                tint = colors.textSecondary,
+                // A shade darker on the light theme, where the bright hues lose contrast
+                tint = if (colors.isDark) catColor else lerp(catColor, Color.Black, 0.25f),
                 modifier = Modifier.size(18.dp)
             )
         }
@@ -113,46 +140,27 @@ fun TransactionItem(
             val title = transaction.item.ifBlank { merchantLabel ?: transaction.category.displayName }
             Text(
                 text = title,
-                fontSize = 14.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.Medium,
                 color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            val today = LocalToday.current
-            val formattedDate = when (transaction.date) {
-                today -> "Today"
-                today.minusDays(1) -> "Yesterday"
-                else -> {
-                    transaction.date.format(if (transaction.date.year == today.year) DayMonth else DayMonthYear)
-                }
-            }
-            // Clock patterns go on transaction.time (a LocalTime), never on the LocalDate
-            val is24Hour = android.text.format.DateFormat.is24HourFormat(LocalContext.current)
-            val formattedTime = transaction.time?.format(if (is24Hour) Clock24 else Clock12)
-            val whenLabel = listOfNotNull(formattedDate.takeIf { showDate }, formattedTime).joinToString(", ")
             val meta = listOfNotNull(
                 transaction.category.displayName.takeIf { it != title },
                 merchantLabel.takeIf { it != title }
-            ).joinToString(" · ")
+            ).joinToString(" at ")
+            // The time sits under the amount, unless a caption about the money needs that place
+            val left = listOfNotNull(meta.takeIf { it.isNotEmpty() }, whenLabel.takeIf { hasMoneyCaption }).joinToString(", ")
             val fromSms = transaction.source == TransactionSource.SMS
-            // Without a date there may be nothing left to say, and a lone dot says nothing
-            if (meta.isNotEmpty() || whenLabel.isNotEmpty() || fromSms) Row(
+            if (left.isNotEmpty() || fromSms) Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                // Category dot carries the category hue, nothing else does
-                Box(
-                    modifier = Modifier
-                        .size(6.dp)
-                        .background(catColor, CircleShape)
-                )
-                // Names give way first, so the date and time always stay readable
-                if (meta.isNotEmpty()) {
+                if (left.isNotEmpty()) {
                     Text(
-                        // The separator goes with the names, so it leaves with them
-                        text = if (whenLabel.isEmpty()) meta else "$meta ·",
-                        fontSize = 12.sp,
+                        text = left,
+                        fontSize = 13.sp,
                         color = colors.textSecondary,
                         fontWeight = FontWeight.Normal,
                         maxLines = 1,
@@ -160,14 +168,6 @@ fun TransactionItem(
                         modifier = Modifier.weight(1f, fill = false)
                     )
                 }
-                Text(
-                    text = whenLabel,
-                    fontSize = 12.sp,
-                    color = colors.textSecondary,
-                    fontWeight = FontWeight.Normal,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
                 // Signature: quiet mark on entries read from a bank SMS
                 if (fromSms) {
                     Icon(
@@ -182,28 +182,20 @@ fun TransactionItem(
 
         // Trailing amount (Space Grotesk, tabular). Everything here is spending, so no minus sign
         Column(horizontalAlignment = Alignment.End) {
-            // Always the amount as it was paid, in its own currency; totals do the converting
-            val ownSymbol = if (transaction.isForeign) foreignSymbol(transaction.currency) else currencySymbol(transaction.currency)
             Text(
-                text = formatMoney(ownSymbol, transaction.amount, 2),
+                text = quietPaise(formatMoney(ownSymbol, transaction.amount, 2), colors.textSecondary),
                 fontFamily = SpaceGroteskFontFamily,
-                fontSize = 14.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.Medium,
                 // Paid back: still on record, but dimmed because none of it counts
                 color = if (transaction.spend == 0.0) colors.textSecondary else colors.textPrimary,
                 style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum")
             )
+            if (!hasMoneyCaption && whenLabel.isNotEmpty()) {
+                Text(text = whenLabel, fontSize = 13.sp, color = colors.textSecondary, maxLines = 1)
+            }
             if (transaction.status != TransactionStatus.NEEDS_REVIEW) {
-                // What happens to the money, in one caption: owed is amber, settled is quiet
-                val caption = when {
-                    transaction.owed && transaction.myShare != null -> "${formatMoney(ownSymbol, transaction.ownOwed)} owed"
-                    transaction.owed -> "Owed back"
-                    transaction.myShare != null -> "My share ${formatMoney(ownSymbol, transaction.ownSpend)}"
-                    transaction.paidBack -> "Paid back"
-                    // In another currency: what it comes to in the one totals are shown in
-                    transaction.isForeign -> "\u2248 ${formatMoney(currencySymbol, transaction.converted)}"
-                    else -> null
-                }
+                val caption = moneyCaption
                 if (caption != null) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -211,7 +203,7 @@ fun TransactionItem(
                     ) {
                         Text(
                             text = caption,
-                            fontSize = 12.sp,
+                            fontSize = 13.sp,
                             color = if (transaction.owed) colors.tertiary else colors.textSecondary
                         )
                         if (transaction.owed && onPaid != null) {
@@ -248,7 +240,7 @@ fun TransactionItem(
                 } else {
                     Text(
                         text = "Needs review",
-                        fontSize = 12.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Normal,
                         color = colors.tertiary
                     )
@@ -272,3 +264,4 @@ private fun Modifier.pillTouchArea(onClick: () -> Unit): Modifier = this
     }
     .clickable(role = Role.Button, onClick = onClick)
     .padding(horizontal = 10.dp, vertical = 12.dp)
+

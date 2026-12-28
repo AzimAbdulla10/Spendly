@@ -15,8 +15,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,7 +33,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.example.spendly.data.model.Transaction
 import com.example.spendly.ui.theme.Motion
-import com.example.spendly.ui.theme.SpendlyTheme
 import androidx.compose.runtime.currentCompositeKeyHashCode
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.snapshotFlow
@@ -169,9 +166,8 @@ fun TransactionRows(
     screenSeen: SeenIds? = null,
     // Off where a heading above already names the day
     showDate: Boolean = true,
-    divider: @Composable () -> Unit = {
-        HorizontalDivider(modifier = Modifier.padding(start = 56.dp), color = SpendlyTheme.colors.divider)
-    }
+    // Rows are told apart by their own spacing; a list can still pass a rule
+    divider: @Composable () -> Unit = {}
 ) {
     val ids = transactions.map { it.id }
     val memory = LocalShownMemory.current
