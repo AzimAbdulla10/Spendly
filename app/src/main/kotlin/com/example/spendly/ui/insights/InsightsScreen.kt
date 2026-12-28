@@ -84,6 +84,7 @@ import com.example.spendly.ui.components.WeekPickerMenu
 import com.example.spendly.ui.components.weekLabel
 import com.example.spendly.ui.components.weekRange
 import com.example.spendly.ui.components.TintedTile
+import com.example.spendly.ui.components.raisedSymbol
 import com.example.spendly.ui.theme.tint
 import com.example.spendly.ui.theme.Emerald
 import com.example.spendly.ui.theme.rankShade
@@ -257,7 +258,7 @@ fun InsightsScreen(
                         }
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = formatMoney(currencySymbol, periodTotal),
+                            text = raisedSymbol(formatMoney(currencySymbol, periodTotal), currencySymbol, tile.textSecondary),
                             fontFamily = SpaceGroteskFontFamily,
                             // Shrinks to fit the tile's width at a large font size
                             autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 32.sp),
@@ -269,10 +270,10 @@ fun InsightsScreen(
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = if (topCategoryEntry == null) "No spending yet" else
-                                "${formatMoney(currencySymbol, dailyAverage)} a day \u00B7 ${topCategory.displayName} leads at $topCategoryPct%",
-                            fontSize = 13.sp,
+                                "${formatMoney(currencySymbol, dailyAverage)} a day, most on ${topCategory.displayName} ($topCategoryPct%)",
+                            fontSize = 14.sp,
                             color = tile.textSecondary,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                         )
                         // Nothing to compare with before the first recorded spending
@@ -303,12 +304,11 @@ fun InsightsScreen(
                 }
             }
 
-            // Interactive Category Breakdown
+            // Category breakdown: a list, so it sits on the page rather than in a tile
             item {
-                SpendlyCard(backgroundColor = colors.quiet.background, shape = RoundedCornerShape(24.dp)) {
                     Column(
-                        modifier = Modifier.padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        modifier = Modifier.padding(top = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -322,15 +322,14 @@ fun InsightsScreen(
                                 Text(
                                     text = "By category",
                                     modifier = Modifier.semantics { heading() },
-                                    fontFamily = SpaceGroteskFontFamily,
-                                    fontSize = 16.sp,
+                                    fontSize = 17.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = colors.textPrimary
                                 )
                             }
                             Text(
                                 text = "${activeCategories.size} ${if (activeCategories.size == 1) "category" else "categories"}",
-                                fontSize = 12.sp,
+                                fontSize = 14.sp,
                                 color = colors.textSecondary
                             )
                         }
@@ -360,23 +359,25 @@ fun InsightsScreen(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
+                                            // The category's own hue marks its icon, as on every expense row
+                                            val hue = stitchCategoryColors[cat] ?: colors.textMuted
                                             Box(
                                                 modifier = Modifier
                                                     .size(28.dp)
                                                     .clip(CircleShape)
-                                                    .background(colors.containerHigh),
+                                                    .background(hue.copy(alpha = if (colors.isDark) 0.16f else 0.14f)),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 Icon(
                                                     imageVector = cat.getIcon(),
                                                     contentDescription = null,
-                                                    tint = colors.textSecondary,
+                                                    tint = if (colors.isDark) hue else androidx.compose.ui.graphics.lerp(hue, Color.Black, 0.25f),
                                                     modifier = Modifier.size(16.dp)
                                                 )
                                             }
                                             Text(
                                                 text = cat.displayName,
-                                                fontSize = 14.sp,
+                                                fontSize = 15.sp,
                                                 fontWeight = FontWeight.Normal,
                                                 color = colors.textPrimary,
                                                 maxLines = 1,
@@ -393,7 +394,7 @@ fun InsightsScreen(
                                                 text = formatMoney(currencySymbol, amt),
                                                 fontFamily = SpaceGroteskFontFamily,
                                                 style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"),
-                                                fontSize = 14.sp,
+                                                fontSize = 15.sp,
                                                 fontWeight = FontWeight.Medium,
                                                 color = colors.textPrimary
                                             )
@@ -428,7 +429,6 @@ fun InsightsScreen(
                             }
                         }
                     }
-                }
             }
 
             // Spending trend, the main chart on Insights: months in monthly mode, days in weekly.
@@ -445,8 +445,7 @@ fun InsightsScreen(
                             Text(
                                 text = if (isMonthlySelected) "Monthly spending" else "Daily spending",
                                 modifier = Modifier.semantics { heading() },
-                                fontFamily = SpaceGroteskFontFamily,
-                                fontSize = 16.sp,
+                                fontSize = 17.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = tile.textPrimary
                             )
@@ -602,8 +601,7 @@ private fun WeekHeatmap(weekStart: LocalDate, transactions: List<Transaction>, h
                 Text(
                     text = "When you spend",
                     modifier = Modifier.semantics { heading() },
-                    fontFamily = SpaceGroteskFontFamily,
-                    fontSize = 16.sp,
+                    fontSize = 17.sp,
                     fontWeight = FontWeight.Medium,
                     color = colors.textPrimary
                 )
