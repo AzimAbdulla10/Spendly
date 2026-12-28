@@ -438,8 +438,8 @@ fun MainNavigation(
                                 currencyNote = listOfNotNull(
                                     fx.updated?.let { "rates from ${it.format(DateTimeFormatter.ofPattern("d MMM"))}" } ?: "built-in rates",
                                     transactions.groupingBy { it.currency }.eachCount().takeIf { it.size > 1 }
-                                        ?.entries?.sortedByDescending { it.value }?.joinToString(", ") { "${it.value} ${it.key}" }
-                                ).joinToString(" \u00B7 "),
+                                        ?.entries?.sortedByDescending { it.value }?.joinToString(", ") { "${it.value} in ${it.key}" }
+                                ).joinToString("; "),
                                 onCurrencySelected = { vm.setDefaultCurrency(it) },
                                 monthlyBudget = monthlyBudget,
                                 onMonthlyBudgetChanged = { vm.setMonthlyBudget(it) },

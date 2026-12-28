@@ -144,13 +144,13 @@ fun scheduleCaption(cycle: Cycle, everyDays: Int, anchor: LocalDate): String {
     }
 }
 
-/** "Renews today", "Renews in 7 days · 1 Jan", "Renews 15 Jan", "Renews 3 Mar 2028". */
+/** "Renews today", "Renews in 7 days, 1 Jan", "Renews 15 Jan", "Renews 3 Mar 2028". */
 fun renewsCaption(next: LocalDate, today: LocalDate): String {
     val days = ChronoUnit.DAYS.between(today, next)
     return when {
         days <= 0L -> "Renews today"
         days == 1L -> "Renews tomorrow"
-        days < 14 -> "Renews in $days days \u00B7 ${dayMonth(next)}"
+        days < 14 -> "Renews in $days days, ${dayMonth(next)}"
         days > 180 -> "Renews ${next.format(DayMonthYear)}"
         else -> "Renews ${dayMonth(next)}"
     }
@@ -393,7 +393,7 @@ fun planRow(plan: Subscription, today: LocalDate, expenses: List<Transaction>, f
         val caption = when {
             plan.recentBankNotice(today) -> "Bank says AutoPay is still on"
             on == null -> "Cancelled"
-            until != null && today.isBefore(until) -> "Cancelled ${dayMonth(on)} \u00B7 until ${dayMonth(until)}"
+            until != null && today.isBefore(until) -> "Cancelled ${dayMonth(on)}, access until ${dayMonth(until)}"
             else -> "Cancelled ${dayMonth(on)}"
         }
         return PlanRow(plan, next, caption, plan.recentBankNotice(today), price, plan.cycleWord, sortDate = on ?: plan.anchor)
@@ -405,13 +405,13 @@ fun planRow(plan: Subscription, today: LocalDate, expenses: List<Transaction>, f
     val cancelDay = dayMonth(cancelBy(next))
     val (caption, amber) = when {
         waiting != null ->
-            (if (waiting == today) "Renews today \u00B7 not added yet" else "Renewed ${dayMonth(waiting)} \u00B7 not added yet") to true
+            (if (waiting == today) "Renews today, not added yet" else "Renewed ${dayMonth(waiting)}, not added yet") to true
         plan.recentBankNotice(today) && plan.status == SubscriptionStatus.TO_CANCEL ->
-            "Bank AutoPay notice ${noticeDay(plan.bankNoticeOn!!, today)} \u00B7 cancel by $cancelDay" to true
+            "Bank AutoPay notice ${noticeDay(plan.bankNoticeOn!!, today)}, cancel by $cancelDay" to true
         plan.freeTrial && next == plan.anchor ->
-            (if (today == next) "Free trial ends today" else "Free trial \u00B7 cancel by $cancelDay") to inWindow
+            (if (today == next) "Free trial ends today" else "Free trial, cancel by $cancelDay") to inWindow
         plan.status == SubscriptionStatus.TO_CANCEL ->
-            (if (today == next) "Renews today" else "Cancel by $cancelDay \u00B7 renews ${dayMonth(next)}") to inWindow
+            (if (today == next) "Renews today" else "Cancel by $cancelDay, renews ${dayMonth(next)}") to inWindow
         missing != null -> "No bank SMS seen for ${dayMonth(missing)}" to false
         else -> renewsCaption(next, today) to false
     }

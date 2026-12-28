@@ -265,11 +265,9 @@ fun CalendarScreen(
                 }
             }
 
-            // Daily Outflow Stream / Day Details Card
+            // The chosen day's expenses: a list, so on the page under the grid rather than in a tile
             item {
-                TintedTile(tint = colors.quiet, shape = RoundedCornerShape(24.dp)) {
-                    val tile = SpendlyTheme.colors
-                    Column(modifier = Modifier.padding(20.dp)) {
+                    Column(modifier = Modifier.padding(top = 8.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -278,30 +276,30 @@ fun CalendarScreen(
                             Column {
                                 Text(
                                     text = selectedDate.format(DateTimeFormatter.ofPattern("EEEE, d MMMM")),
-                                    fontFamily = SpaceGroteskFontFamily,
-                                    fontSize = 16.sp,
+                                    modifier = Modifier.semantics { heading() },
+                                    fontSize = 17.sp,
                                     fontWeight = FontWeight.Medium,
-                                    color = tile.textPrimary
+                                    color = colors.textPrimary
                                 )
                                 Text(
                                     text = if (dayTransactions.isNotEmpty()) "${dayTransactions.size} ${if (dayTransactions.size == 1) "expense" else "expenses"}" else "No spending recorded",
-                                    fontSize = 12.sp,
-                                    color = tile.textSecondary
+                                    fontSize = 13.sp,
+                                    color = colors.textSecondary
                                 )
                             }
                             if (dayTotal > 0) {
                                 Text(
                                     text = formatMoney(currencySymbol, dayTotal),
                                     fontFamily = SpaceGroteskFontFamily,
-                                    fontSize = 16.sp,
+                                    fontSize = 17.sp,
                                     fontWeight = FontWeight.Medium,
-                                    color = tile.textPrimary,
+                                    color = colors.textPrimary,
                                     style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum")
                                 )
                             }
                         }
 
-                        Spacer(Modifier.height(16.dp))
+                        Spacer(Modifier.height(8.dp))
 
                         if (dayTransactions.isEmpty()) {
                             // Empty State Container
@@ -316,35 +314,34 @@ fun CalendarScreen(
                                     modifier = Modifier
                                         .size(40.dp)
                                         .clip(CircleShape)
-                                        .background(tile.containerHigh),
+                                        .background(colors.containerHigh),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.FreeBreakfast,
                                         contentDescription = null,
-                                        tint = tile.textSecondary,
+                                        tint = colors.textSecondary,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
                                 Spacer(Modifier.height(12.dp))
                                 Text(
                                     text = "Nothing spent",
-                                    fontFamily = SpaceGroteskFontFamily,
-                                    fontSize = 14.sp,
+                                    fontSize = 15.sp,
                                     fontWeight = FontWeight.Medium,
-                                    color = tile.textPrimary
+                                    color = colors.textPrimary
                                 )
                                 if (selectedDate <= today) {
                                     Text(
                                         text = "Add an expense for this day",
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Medium,
-                                        color = tile.textPrimary,
+                                        color = colors.textPrimary,
                                         modifier = Modifier
                                             .padding(top = 12.dp)
                                             .clip(CircleShape)
                                             .clickable(role = Role.Button) { onAddForDate(selectedDate) }
-                                            .background(tile.containerHigh)
+                                            .background(colors.containerHigh)
                                             .padding(horizontal = 14.dp, vertical = 8.dp)
                                     )
                                 }
@@ -359,36 +356,32 @@ fun CalendarScreen(
                             )
                         }
                     }
-                }
             }
 
-            // Month summary: a real figure instead of a slogan
+            // Month summary: a real figure instead of a slogan, as a plain line under the day's list
             item {
-                TintedTile(tint = colors.quiet, shape = RoundedCornerShape(24.dp)) {
-                    val tile = SpendlyTheme.colors
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 16.dp),
+                            .padding(top = 8.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
                             text = "${selectedMonth.format(DateTimeFormatter.ofPattern("MMMM"))} total",
-                            fontSize = 14.sp,
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.Normal,
-                            color = tile.textSecondary
+                            color = colors.textSecondary
                         )
                         Text(
                             text = formatMoney(currencySymbol, monthTotal),
                             fontFamily = SpaceGroteskFontFamily,
-                            fontSize = 16.sp,
+                            fontSize = 17.sp,
                             fontWeight = FontWeight.Medium,
-                            color = tile.textPrimary,
+                            color = colors.textPrimary,
                             style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum")
                         )
                     }
-                }
             }
 
             // Bottom clearance for dock

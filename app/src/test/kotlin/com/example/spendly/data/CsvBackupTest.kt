@@ -198,7 +198,7 @@ class CsvBackupTest {
         assertEquals("That file is too big to import", ImportResult(failure = ImportResult.Failure.TooBig).message)
         assertEquals("Couldn't open that file", ImportResult(failure = ImportResult.Failure.CouldNotOpen).message)
         assertEquals("That isn't a Spendly CSV file", ImportResult(failure = ImportResult.Failure.NotSpendly).message)
-        assertEquals("Imported 480 expenses · 2 to check · skipped 20 rows it couldn't read", ImportResult(480, skipped = 20, toReview = 2).message)
+        assertEquals("Imported 480 expenses, 2 to check, skipped 20 rows it couldn't read", ImportResult(480, skipped = 20, toReview = 2).message)
         assertEquals("Nothing new in that file", ImportResult(0).message)
     }
 
@@ -267,8 +267,8 @@ class CsvBackupTest {
     fun messagesNameExpensesAndSubscriptions() {
         assertEquals("Exported 412 expenses and 10 subscriptions", ExportResult(412, 10).message)
         assertEquals("Exported 1 expense", ExportResult(1, 0).message)
-        assertEquals("Imported 12 expenses \u00B7 10 subscriptions", ImportResult(12, subscriptions = 10).message)
+        assertEquals("Imported 12 expenses, 10 subscriptions", ImportResult(12, subscriptions = 10).message)
         assertEquals("Imported 1 subscription", ImportResult(0, subscriptions = 1).message)
-        assertEquals("Imported 12 expenses \u00B7 1 subscription \u00B7 1 to check", ImportResult(12, subscriptions = 1, toReview = 1).message)
+        assertEquals("Imported 12 expenses, 1 subscription, 1 to check", ImportResult(12, subscriptions = 1, toReview = 1).message)
     }
 }

@@ -71,14 +71,15 @@ import com.example.spendly.ui.components.DockClearance
 import com.example.spendly.ui.components.ScreenHeader
 import com.example.spendly.ui.components.SpendlyCard
 import com.example.spendly.ui.components.TintedTile
+import com.example.spendly.ui.components.raisedSymbol
+import com.example.spendly.ui.components.quietPaise
+import com.example.spendly.ui.components.SectionHeading
 import com.example.spendly.ui.components.animateAmountAsState
-import com.example.spendly.ui.components.stitchCategoryColors
 import com.example.spendly.ui.theme.Emerald
 import com.example.spendly.ui.theme.OnTintSafe
 import com.example.spendly.ui.theme.SpaceGroteskFontFamily
 import com.example.spendly.ui.theme.SpendlyTheme
 import com.example.spendly.ui.theme.TintSafe
-import com.example.spendly.ui.theme.getIcon
 import com.example.spendly.ui.theme.quiet
 import com.example.spendly.ui.theme.tint
 import java.time.Instant
@@ -173,18 +174,19 @@ fun SubscriptionsScreen(
                     ) {
                         Text("Every month", fontSize = 13.sp, color = tile.textSecondary)
                         Text(
-                            text = formatMoney(currencySymbol(display), shown),
+                            text = raisedSymbol(formatMoney(currencySymbol(display), shown), currencySymbol(display), tile.textSecondary),
                             fontFamily = SpaceGroteskFontFamily,
-                            fontSize = 40.sp,
+                            fontSize = 44.sp,
+                            letterSpacing = (-1).sp,
                             fontWeight = FontWeight.Bold,
                             color = tile.textPrimary,
                             maxLines = 1,
                             style = TextStyle(fontFeatureSettings = "tnum")
                         )
                         Text(
-                            text = if (summary.isEmpty) "No subscriptions yet" else "${approx(display, summary.yearly)} a year \u00B7 ${summary.activeCount} active",
-                            fontSize = 13.sp,
-                            color = tile.textMuted
+                            text = if (summary.isEmpty) "No subscriptions yet" else "${approx(display, summary.yearly)} a year across ${summary.activeCount} ${if (summary.activeCount == 1) "plan" else "plans"}",
+                            fontSize = 14.sp,
+                            color = tile.textSecondary
                         )
                         if (summary.abroad.isNotEmpty() || summary.trialLines.isNotEmpty()) {
                             Spacer(Modifier.height(12.dp))
@@ -214,7 +216,7 @@ fun SubscriptionsScreen(
                 item {
                     SpendlyCard(backgroundColor = colors.quiet.background) {
                         Column(Modifier.padding(20.dp)) {
-                            Text("Track a subscription", fontFamily = SpaceGroteskFontFamily, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = colors.textPrimary)
+                            Text("Track a subscription", fontSize = 17.sp, fontWeight = FontWeight.Medium, color = colors.textPrimary)
                             Spacer(Modifier.height(8.dp))
                             Text(
                                 "Add the plans you pay for. Spendly shows what they cost each month and reminds you before a renewal or a free trial ends, so you can cancel in time.",
@@ -266,27 +268,20 @@ private fun PlanTile(
     onAddRenewal: ((PlanRow) -> Unit)?,
     dimAmounts: Boolean = false
 ) {
-    val colors = SpendlyTheme.colors
-    TintedTile(tint = colors.quiet) {
-        val tile = SpendlyTheme.colors
-        Column(Modifier.padding(20.dp)) {
-            Text(
-                title,
-                fontFamily = SpaceGroteskFontFamily, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = tile.textPrimary,
-                modifier = Modifier.semantics { heading() }
-            )
-            Spacer(Modifier.height(8.dp))
-            rows.forEachIndexed { index, row ->
-                if (index > 0) HorizontalDivider(color = tile.divider, modifier = Modifier.padding(start = 56.dp))
-                SubscriptionRow(row, onClick = { onOpen(row.plan.id) }, onAdd = onAddRenewal?.let { add -> { add(row) } }, dimAmount = dimAmounts)
-            }
+    // A list, so it sits on the page under its heading; tiles are for what you act on
+    Column(Modifier.padding(top = 12.dp)) {
+        SectionHeading(title)
+        Spacer(Modifier.height(4.dp))
+        rows.forEach { row ->
+            SubscriptionRow(row, onClick = { onOpen(row.plan.id) }, onAdd = onAddRenewal?.let { add -> { add(row) } }, dimAmount = dimAmounts)
         }
     }
 }
 
 /**
- * One plan: its category's icon, the name over a caption that says what it needs (amber when it
- * needs you), and the price as billed. [onAdd] shows the green Add pill when a renewal waits.
+ * One plan: the name over a caption that says what it needs (amber when it needs you), and the
+ * price as billed. No icon: most plans share one, so it said nothing. [onAdd] shows the green Add
+ * pill when a renewal waits.
  */
 @Composable
 fun SubscriptionRow(row: PlanRow, onClick: () -> Unit, onAdd: (() -> Unit)? = null, dimAmount: Boolean = false) {
@@ -307,35 +302,28 @@ fun SubscriptionRow(row: PlanRow, onClick: () -> Unit, onAdd: (() -> Unit)? = nu
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Box(Modifier.size(40.dp).background(colors.containerHigh, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(plan.category.getIcon(), contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(18.dp))
-        }
         Column(Modifier.weight(1f)) {
-            Text(plan.name, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                // Level with the caption's first line when it wraps
-                Box(Modifier.padding(top = 6.dp).size(6.dp).background(stitchCategoryColors[plan.category] ?: colors.textMuted, CircleShape))
-                Text(
-                    row.caption,
-                    fontSize = 12.sp,
-                    color = if (row.amber) colors.tertiary else colors.textSecondary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-        // Narrow enough that the caption beside it keeps a line to itself; a long note wraps instead
-        Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(max = 104.dp)) {
+            Text(plan.name, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                row.price,
+                row.caption,
+                fontSize = 13.sp,
+                color = if (row.amber) colors.tertiary else colors.textSecondary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        // Narrow enough that the caption beside it keeps room; a long note wraps instead
+        Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(max = 150.dp)) {
+            Text(
+                quietPaise(row.price, colors.textSecondary),
                 fontFamily = SpaceGroteskFontFamily,
-                fontSize = 14.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.Medium,
                 color = if (dimAmount) colors.textSecondary else colors.textPrimary,
                 style = TextStyle(fontFeatureSettings = "tnum")
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(row.per, fontSize = 12.sp, color = colors.textSecondary, textAlign = TextAlign.End, modifier = Modifier.weight(1f, fill = false))
+                Text(row.per, fontSize = 13.sp, color = colors.textSecondary, textAlign = TextAlign.End, modifier = Modifier.weight(1f, fill = false))
                 if (canAdd) {
                     Text(
                         "Add",
@@ -369,27 +357,24 @@ private fun SuggestionsCard(
         Column(Modifier.padding(20.dp)) {
             Text(
                 if (suggestions.size == 1) "Looks like a subscription" else "These look like subscriptions",
-                fontFamily = SpaceGroteskFontFamily, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = tile.textPrimary,
+                fontSize = 17.sp, fontWeight = FontWeight.Medium, color = tile.textPrimary,
                 modifier = Modifier.semantics { heading() }
             )
             Spacer(Modifier.height(4.dp))
-            Text("Spendly noticed these in your expenses. Nothing is tracked until you tap Track.", fontSize = 12.sp, color = tile.textSecondary)
+            Text("Spendly noticed these in your expenses. Nothing is tracked until you tap Track.", fontSize = 13.sp, lineHeight = 18.sp, color = tile.textSecondary)
             Spacer(Modifier.height(8.dp))
-            suggestions.forEachIndexed { index, s ->
-                if (index > 0) HorizontalDivider(color = tile.divider)
+            suggestions.forEach { s ->
                 val price = formatMoney(symbolFor(s.currency, display), s.amount, 2)
-                val caption = "$price ${cycleWord(s.cycle, s.cycleDays)} \u00B7 ${s.count} payments since ${dayMonth(s.firstDate)}".let {
-                    // Wraps between phrases, never inside a date
-                    it.replace("since ${dayMonth(s.firstDate)}", "since\u00A0" + dayMonth(s.firstDate).replace(' ', '\u00A0'))
-                }
+                // Two facts, two lines: what it costs, then the evidence
+                val caption = "$price ${cycleWord(s.cycle, s.cycleDays)}\n${s.count} payments since ${dayMonth(s.firstDate)}"
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Column(Modifier.weight(1f).semantics(mergeDescendants = true) { }) {
-                        Text(s.name, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = tile.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(caption, fontSize = 12.sp, color = tile.textSecondary)
+                        Text(s.name, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = tile.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(caption, fontSize = 13.sp, lineHeight = 18.sp, color = tile.textSecondary)
                     }
                     Text(
                         "Track",

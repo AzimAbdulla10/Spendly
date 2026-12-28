@@ -36,7 +36,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -56,13 +55,15 @@ import com.example.spendly.data.model.Category
 import com.example.spendly.data.model.Transaction
 import com.example.spendly.ui.components.SpendlyCard
 import com.example.spendly.ui.components.DockClearance
-import com.example.spendly.ui.theme.ChevronRight
 import com.example.spendly.ui.theme.SpaceGroteskFontFamily
 import com.example.spendly.ui.theme.SpendlyTheme
 import java.time.format.DateTimeFormatter
 import androidx.compose.runtime.getValue
 import com.example.spendly.ui.components.TransactionRows
 import com.example.spendly.ui.components.animateAmountAsState
+import androidx.compose.ui.unit.em
+import com.example.spendly.ui.components.raisedSymbol
+import com.example.spendly.ui.components.SectionHeading
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -105,7 +106,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.FlowRow
 import com.example.spendly.subscriptions.HomeChip
@@ -205,8 +205,7 @@ fun HomeScreen(
                         Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 text = "Start tracking",
-                                fontFamily = SpaceGroteskFontFamily,
-                                fontSize = 16.sp,
+                                fontSize = 17.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = colors.textPrimary
                             )
@@ -247,7 +246,7 @@ fun HomeScreen(
                 TintedTile(
                     tint = colors.tint(Emerald),
                     modifier = Modifier.softRise(rise[0]).squish(squish),
-                    shape = RoundedCornerShape(squish.cornerRadius())
+                    shape = RoundedCornerShape(squish.cornerRadius(28.dp))
                 ) {
                     val tile = SpendlyTheme.colors
                     Column(modifier = Modifier.padding(20.dp)) {
@@ -259,24 +258,26 @@ fun HomeScreen(
                         )
                         Spacer(Modifier.height(4.dp))
                         // Whole rupees: paise are noise on a month's total
+                        // The figure is Home's one big moment: the symbol at half size and raised, so
+                        // the number carries the line
                         Text(
-                            text = formatMoney(currencySymbol, shownTotal),
+                            text = raisedSymbol(formatMoney(currencySymbol, shownTotal), currencySymbol, tile.textSecondary),
                             fontFamily = SpaceGroteskFontFamily,
-                            // Shrinks to fit the tile's width at a large font size
-                            autoSize = TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = 40.sp),
+                            // Shrinks to fit the tile's width at a large font size or a long total
+                            autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = 56.sp),
                             maxLines = 1,
-                            lineHeight = 44.sp,
+                            lineHeight = 1.1.em,
                             fontWeight = FontWeight.Bold,
                             color = tile.textPrimary,
-                            letterSpacing = (-0.8).sp,
+                            letterSpacing = (-1.2).sp,
                             style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum")
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "$homeCount ${if (homeCount == 1) "expense" else "expenses"} · " +
+                            text = "$homeCount ${if (homeCount == 1) "expense" else "expenses"}, " +
                                 "${formatMoney(currencySymbol, dailyAverage)} a day",
-                            fontSize = 13.sp,
-                            color = tile.textMuted
+                            fontSize = 14.sp,
+                            color = tile.textSecondary
                         )
                         // Spent in other currencies: as paid, and what it comes to
                         if (monthAbroad.isNotEmpty()) {
@@ -392,44 +393,11 @@ fun HomeScreen(
 
             // Spending by Category chart
             item {
-                SpendlyCard(modifier = Modifier.softRise(rise[2]), backgroundColor = colors.quiet.background, shape = RoundedCornerShape(24.dp)) {
-                    Column(modifier = Modifier.padding(20.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "By category",
-                                modifier = Modifier.semantics { heading() },
-                                fontFamily = SpaceGroteskFontFamily,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = colors.textPrimary
-                            )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    // Two links read "View all"; each says what it opens
-                                    .semantics { contentDescription = "View all categories" }
-                                    .clickable(role = Role.Button, onClick = onCategoriesClick)
-                            ) {
-                                Text(
-                                    text = "View all",
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Normal,
-                                    color = colors.textSecondary
-                                )
-                                Icon(
-                                    imageVector = Icons.Default.ChevronRight,
-                                    contentDescription = null,
-                                    tint = colors.textSecondary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
+                // A list, so it sits on the page; tiles are for what you act on
+                Column(modifier = Modifier.softRise(rise[2]).padding(top = 12.dp)) {
+                        SectionHeading("By category", link = "See all", linkLabel = "See all categories", onLink = onCategoriesClick)
 
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(4.dp))
 
                         // The three biggest; the full breakdown is one tap away
                         val total = categoryTotals.values.sum()
@@ -450,7 +418,7 @@ fun HomeScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
                                         text = category.displayName,
-                                        fontSize = 14.sp,
+                                        fontSize = 15.sp,
                                         color = colors.textPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -459,13 +427,13 @@ fun HomeScreen(
                                     Text(
                                         text = formatMoney(currencySymbol, amount),
                                         fontFamily = SpaceGroteskFontFamily,
-                                        fontSize = 14.sp,
+                                        fontSize = 15.sp,
                                         fontWeight = FontWeight.Medium,
                                         color = colors.textPrimary
                                     )
                                     Text(
                                         text = "${(amount / total * 100).roundToInt()}%",
-                                        fontSize = 12.sp,
+                                        fontSize = 13.sp,
                                         color = colors.textSecondary,
                                         textAlign = androidx.compose.ui.text.style.TextAlign.End,
                                         maxLines = 1,
@@ -483,7 +451,6 @@ fun HomeScreen(
                                 )
                             }
                         }
-                    }
                 }
             }
 
@@ -504,51 +471,16 @@ fun HomeScreen(
 
             // Recent Expenses List
             item {
-                TintedTile(tint = colors.quiet, modifier = Modifier.softRise(rise[4]), shape = RoundedCornerShape(24.dp)) {
-                    val tile = SpendlyTheme.colors
-                    Column(modifier = Modifier.padding(20.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Recent expenses",
-                                modifier = Modifier.semantics { heading() },
-                                fontFamily = SpaceGroteskFontFamily,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = tile.textPrimary
-                            )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    // Two links read "View all"; each says what it opens
-                                    .semantics { contentDescription = "View all expenses" }
-                                    .clickable(role = Role.Button, onClick = onViewAllClick)
-                            ) {
-                                Text(
-                                    text = "View all",
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Normal,
-                                    color = tile.textSecondary
-                                )
-                                Icon(
-                                    imageVector = Icons.Default.ChevronRight,
-                                    contentDescription = null,
-                                    tint = tile.textSecondary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
+                Column(modifier = Modifier.softRise(rise[4]).padding(top = 12.dp)) {
+                        SectionHeading("Recent expenses", link = "See all", linkLabel = "See all expenses", onLink = onViewAllClick)
 
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(4.dp))
 
                         if (recentTransactions.isEmpty()) {
                             Text(
                                 text = "No expenses in $monthName",
                                 fontSize = 14.sp,
-                                color = tile.textSecondary,
+                                color = colors.textSecondary,
                                 modifier = Modifier.padding(vertical = 8.dp)
                             )
                         }
@@ -558,7 +490,6 @@ fun HomeScreen(
                             currencySymbol = currencySymbol,
                             resetKey = selectedMonth
                         )
-                    }
                 }
             }
 
@@ -674,7 +605,7 @@ private fun WeekTile(
                 )
             }
             Text(
-                text = "${formatMoney(currencySymbol, weeklySpending.sum())} \u00B7 last 7 days",
+                text = "${formatMoney(currencySymbol, weeklySpending.sum())} over 7 days",
                 fontSize = 11.sp,
                 color = tile.textMuted,
                 // One line, so the bars below keep their room
@@ -839,31 +770,15 @@ private fun SubscriptionsTile(
     onAdd: () -> Unit,
     modifier: Modifier
 ) {
-    val colors = SpendlyTheme.colors
-    TintedTile(tint = colors.quiet, modifier = modifier, shape = RoundedCornerShape(24.dp)) {
-        val tile = SpendlyTheme.colors
-        Column(modifier = Modifier.padding(20.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "Subscriptions",
-                    modifier = Modifier.semantics { heading() },
-                    fontFamily = SpaceGroteskFontFamily,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = tile.textPrimary
-                )
-                if (!summary.isEmpty) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .semantics { contentDescription = "View all subscriptions" }
-                            .clickable(role = Role.Button, onClick = onViewAll)
-                    ) {
-                        Text("View all", fontSize = 14.sp, color = tile.textSecondary)
-                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = tile.textSecondary, modifier = Modifier.size(16.dp))
-                    }
-                }
-            }
+    val tile = SpendlyTheme.colors
+    // A list, so it sits on the page like Home's other lists
+    Column(modifier = modifier.padding(top = 12.dp)) {
+            SectionHeading(
+                "Subscriptions",
+                link = "See all".takeIf { !summary.isEmpty },
+                linkLabel = "See all subscriptions",
+                onLink = onViewAll
+            )
             if (summary.isEmpty) {
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -883,23 +798,24 @@ private fun SubscriptionsTile(
                         .padding(horizontal = 16.dp, vertical = 10.dp)
                 )
             } else {
-                Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(
                         formatMoney(currencySymbol(display), summary.monthly),
-                        fontFamily = SpaceGroteskFontFamily, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = tile.textPrimary,
+                        fontFamily = SpaceGroteskFontFamily, fontSize = 20.sp, fontWeight = FontWeight.Medium, color = tile.textPrimary,
                         style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"),
                         modifier = Modifier.alignByBaseline()
                     )
-                    Text(" a month · ${summary.activeCount} active", fontSize = 13.sp, color = tile.textSecondary, modifier = Modifier.alignByBaseline())
+                    Text(
+                        " a month across ${summary.activeCount} ${if (summary.activeCount == 1) "plan" else "plans"}",
+                        fontSize = 14.sp, color = tile.textSecondary, modifier = Modifier.alignByBaseline()
+                    )
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(4.dp))
                 val upcoming = summary.upcoming(today)
                 when {
-                    summary.rows.isEmpty() -> Text("No active subscriptions · ${summary.cancelled.size} cancelled", fontSize = 14.sp, color = tile.textSecondary)
+                    summary.rows.isEmpty() -> Text("No active subscriptions, ${summary.cancelled.size} cancelled", fontSize = 14.sp, color = tile.textSecondary)
                     upcoming.isEmpty() -> Text("Nothing renews in the next 2 weeks", fontSize = 14.sp, color = tile.textSecondary)
-                    else -> upcoming.forEachIndexed { index, row ->
-                        if (index > 0) HorizontalDivider(color = tile.divider, modifier = Modifier.padding(start = 56.dp))
+                    else -> upcoming.forEach { row ->
                         SubscriptionRow(row, onClick = { onOpen(row.plan.id) })
                     }
                 }
@@ -915,13 +831,11 @@ private fun SubscriptionsTile(
                     Text(
                         if (summary.suggestions.size == 1) "${summary.suggestions.single().name} looks like a subscription"
                         else "${summary.suggestions.size} payments look like subscriptions",
-                        fontSize = 13.sp, color = tile.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+                        fontSize = 14.sp, color = tile.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
                     )
                     Text("Review", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = tile.textSecondary)
-                    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = tile.textSecondary, modifier = Modifier.size(16.dp))
                 }
             }
-        }
     }
 }
 

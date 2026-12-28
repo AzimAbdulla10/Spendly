@@ -61,7 +61,7 @@ data class ImportResult(
                 if (added > 0 && subscriptions > 0) count(subscriptions, "subscription", "subscriptions") else null,
                 if (toReview > 0) "$toReview to check" else null,
                 if (skipped > 0) "skipped $skipped ${if (skipped == 1) "row" else "rows"} it couldn't read" else null
-            ).joinToString(" \u00B7 ")
+            ).joinToString(", ")
         }
 }
 

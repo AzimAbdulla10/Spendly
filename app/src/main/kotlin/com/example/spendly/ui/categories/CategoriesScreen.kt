@@ -244,7 +244,7 @@ fun CategoryDetailScreen(
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = if (items.isEmpty()) "No expenses this month"
-                        else "${items.size} ${if (items.size == 1) "expense" else "expenses"} · $sharePct% of ${month.format(DateTimeFormatter.ofPattern("MMMM"))}",
+                        else "${items.size} ${if (items.size == 1) "expense" else "expenses"}, $sharePct% of ${month.format(DateTimeFormatter.ofPattern("MMMM"))}",
                         fontSize = 14.sp,
                         color = colors.textSecondary
                     )
@@ -397,7 +397,7 @@ private fun CategoryRow(
                 )
             }
             Text(
-                text = "$count ${if (count == 1) "expense" else "expenses"} · ${(share * 100).roundToInt()}%",
+                text = "$count ${if (count == 1) "expense" else "expenses"}, ${(share * 100).roundToInt()}%",
                 fontSize = 12.sp,
                 color = colors.textSecondary
             )

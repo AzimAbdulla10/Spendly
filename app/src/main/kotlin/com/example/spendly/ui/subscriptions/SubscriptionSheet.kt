@@ -475,7 +475,7 @@ private fun StatusLines(plan: Subscription, today: LocalDate, fx: Fx) {
             Text(
                 when {
                     on == null -> "Cancelled"
-                    until != null && today.isBefore(until) -> "Cancelled ${dayMonth(on)} \u00B7 access until ${dayMonth(until)}"
+                    until != null && today.isBefore(until) -> "Cancelled ${dayMonth(on)}, access until ${dayMonth(until)}"
                     else -> "Cancelled ${dayMonth(on)}"
                 },
                 fontSize = 13.sp, color = colors.textSecondary

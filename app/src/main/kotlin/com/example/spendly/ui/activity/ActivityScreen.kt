@@ -47,6 +47,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -56,7 +60,6 @@ import com.example.spendly.data.model.TransactionStatus
 import com.example.spendly.ui.components.DockClearance
 import com.example.spendly.ui.components.LocalToday
 import com.example.spendly.ui.components.ScreenHeader
-import com.example.spendly.ui.components.TintedTile
 import com.example.spendly.ui.components.TransactionRows
 import com.example.spendly.ui.components.rememberSeenIds
 import com.example.spendly.ui.theme.GeistFontFamily
@@ -194,14 +197,15 @@ fun ActivityScreen(
                 }
                 if (reviewCount > 0 || reviewOnly) {
                     item {
-                        FilterPill("Needs review \u00B7 $reviewCount", selected = reviewOnly) { reviewOnly = !reviewOnly }
+                        FilterPill("Needs review", selected = reviewOnly, detail = "$reviewCount") { reviewOnly = !reviewOnly }
                     }
                 }
                 if (owedTotal > 0 || owedOnly) {
                     item {
                         FilterPill(
-                            if (owedTotal > 0) "Owed \u00B7 ${formatMoney(currencySymbol, owedTotal)}" else "Owed",
-                            selected = owedOnly
+                            "Owed",
+                            selected = owedOnly,
+                            detail = formatMoney(currencySymbol, owedTotal).takeIf { owedTotal > 0 }
                         ) { owedOnly = !owedOnly }
                     }
                 }
@@ -256,12 +260,12 @@ fun ActivityScreen(
                         item(key = "results") {
                             val shown = days.flatMap { it.value }
                             Row(
-                                modifier = Modifier.fillMaxWidth().padding(start = 4.dp),
+                                modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "${shown.size} ${if (shown.size == 1) "expense" else "expenses"} \u00B7 " +
+                                    text = "${shown.size} ${if (shown.size == 1) "expense" else "expenses"}, " +
                                         formatMoney(currencySymbol, shown.sumMoney { it.spend }),
                                     fontSize = 13.sp,
                                     color = colors.textSecondary
@@ -287,18 +291,30 @@ fun ActivityScreen(
                         val month = YearMonth.from(date)
                         if (month != YearMonth.from(today) && (index == 0 || YearMonth.from(days[index - 1].key) != month)) {
                             item(key = "month_$month") {
-                                Text(
-                                    text = month.format(DateTimeFormatter.ofPattern(if (month.year == today.year) "MMMM" else "MMMM yyyy")) +
-                                        " \u00B7 " + formatMoney(currencySymbol, monthTotals[month] ?: 0.0),
-                                    fontFamily = SpaceGroteskFontFamily,
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = colors.textPrimary,
+                                // The month's name and its total, read together as one heading
+                                Row(
                                     modifier = Modifier
                                         .animateItem()
-                                        .padding(start = 4.dp, end = 4.dp, top = if (index == 0) 4.dp else 20.dp)
-                                        .semantics { heading() }
-                                )
+                                        .fillMaxWidth()
+                                        .padding(top = if (index == 0) 4.dp else 24.dp)
+                                        .semantics(mergeDescendants = true) { heading() },
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.Bottom
+                                ) {
+                                    Text(
+                                        text = month.format(DateTimeFormatter.ofPattern(if (month.year == today.year) "MMMM" else "MMMM yyyy")),
+                                        fontSize = 17.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = colors.textPrimary
+                                    )
+                                    Text(
+                                        text = formatMoney(currencySymbol, monthTotals[month] ?: 0.0),
+                                        fontFamily = SpaceGroteskFontFamily,
+                                        fontSize = 17.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = colors.textPrimary
+                                    )
+                                }
                             }
                         }
                         item(key = date.toString()) {
@@ -306,7 +322,7 @@ fun ActivityScreen(
                                 modifier = Modifier
                                     .animateItem()
                                     .fillMaxWidth()
-                                    .padding(start = 4.dp, end = 4.dp, top = 12.dp)
+                                    .padding(top = 16.dp)
                                     // One heading per day, read with its total: "Today, ₹1,234"
                                     .semantics(mergeDescendants = true) { heading() },
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -332,19 +348,17 @@ fun ActivityScreen(
                             }
                         }
                         item(key = "${date}_card") {
-                            TintedTile(tint = colors.quiet, modifier = Modifier.animateItem()) {
-                                TransactionRows(
-                                    transactions = dayTransactions,
-                                    onTransactionClick = onTransactionClick,
-                                    currencySymbol = currencySymbol,
-                                    onConfirm = onConfirm,
-                                    onPaid = onPaid,
-                                    flashBleed = 4.dp,
-                                    screenSeen = seen,
-                                    showDate = false,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                                )
-                            }
+                            // The day's expenses sit on the page under their heading, not in a tile
+                            TransactionRows(
+                                transactions = dayTransactions,
+                                onTransactionClick = onTransactionClick,
+                                currencySymbol = currencySymbol,
+                                onConfirm = onConfirm,
+                                onPaid = onPaid,
+                                screenSeen = seen,
+                                showDate = false,
+                                modifier = Modifier.animateItem()
+                            )
                         }
                     }
                     // Room to scroll the last day clear of the dock
@@ -356,10 +370,15 @@ fun ActivityScreen(
 }
 
 @Composable
-private fun FilterPill(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun FilterPill(label: String, selected: Boolean, detail: String? = null, onClick: () -> Unit) {
     val colors = SpendlyTheme.colors
+    val muted = if (selected) colors.onPrimary.copy(alpha = 0.6f) else colors.textMuted
     Text(
-        text = label,
+        // A count or amount follows the name, quieter, instead of a dot between them
+        text = if (detail == null) AnnotatedString(label) else buildAnnotatedString {
+            append(label)
+            withStyle(SpanStyle(color = muted, fontWeight = FontWeight.Normal)) { append("  $detail") }
+        },
         fontSize = 13.sp,
         fontWeight = FontWeight.Medium,
         color = if (selected) colors.onPrimary else colors.textSecondary,
