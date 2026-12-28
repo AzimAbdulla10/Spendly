@@ -164,16 +164,16 @@ class RenewalsTest {
     @Test
     fun rows_sayWhatEachPlanNeeds() {
         val rows = summarize(examplePlans, today, emptyList(), fx).rows.associateBy { it.plan.name }
-        assertEquals("Renewed 20 Dec \u00B7 not added yet", rows.getValue("Netflix").caption)
+        assertEquals("Renewed 20 Dec, not added yet", rows.getValue("Netflix").caption)
         assertEquals(d(2026, 12, 20), rows.getValue("Netflix").addCharge)
         assertTrue(rows.getValue("Netflix").amber)
-        assertEquals("Cancel by 27 Dec \u00B7 renews 28 Dec", rows.getValue("Spotify").caption)
+        assertEquals("Cancel by 27 Dec, renews 28 Dec", rows.getValue("Spotify").caption)
         assertTrue(rows.getValue("Spotify").amber)
-        assertEquals("Free trial \u00B7 cancel by 27 Dec", rows.getValue("SonyLIV").caption)
+        assertEquals("Free trial, cancel by 27 Dec", rows.getValue("SonyLIV").caption)
         assertEquals("a month from 28 Dec", rows.getValue("SonyLIV").per.replace('\u00A0', ' '))
-        assertEquals("Renews in 7 days \u00B7 1 Jan", rows.getValue("Amazon Prime").caption)
+        assertEquals("Renews in 7 days, 1 Jan", rows.getValue("Amazon Prime").caption)
         assertEquals("a year", rows.getValue("Amazon Prime").per)
-        assertEquals("Renews in 8 days \u00B7 2 Jan", rows.getValue("YouTube Premium").caption)
+        assertEquals("Renews in 8 days, 2 Jan", rows.getValue("YouTube Premium").caption)
         assertEquals("Renews 15 Jan", rows.getValue("JioHotstar").caption)
         assertEquals("every 3 months", rows.getValue("JioHotstar").per)
         assertEquals("USD 20.00", rows.getValue("ChatGPT Plus").price)
@@ -194,7 +194,7 @@ class RenewalsTest {
     @Test
     fun rows_cancelledWhileThePaidPeriodRuns() {
         val p = plan(status = SubscriptionStatus.CANCELLED, cancelledOn = d(2026, 12, 25))
-        assertEquals("Cancelled 25 Dec \u00B7 until 20 Jan", planRow(p, today, emptyList(), fx).caption)
+        assertEquals("Cancelled 25 Dec, access until 20 Jan", planRow(p, today, emptyList(), fx).caption)
         assertEquals("Cancelled 25 Dec", planRow(p, d(2027, 1, 20), emptyList(), fx).caption)
     }
 
@@ -223,7 +223,7 @@ class RenewalsTest {
     fun renewsCaptions() {
         assertEquals("Renews today", renewsCaption(today, today))
         assertEquals("Renews tomorrow", renewsCaption(today.plusDays(1), today))
-        assertEquals("Renews in 13 days \u00B7 7 Jan", renewsCaption(today.plusDays(13), today))
+        assertEquals("Renews in 13 days, 7 Jan", renewsCaption(today.plusDays(13), today))
         assertEquals("Renews 8 Jan", renewsCaption(today.plusDays(14), today))
         assertEquals("Renews 3 Mar 2028", renewsCaption(d(2028, 3, 3), today))
     }
