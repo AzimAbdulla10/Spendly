@@ -111,6 +111,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.spendly.data.model.Category
@@ -434,7 +437,13 @@ fun AddTransactionScreen(
                 ) {
                     suggestions.forEach { before ->
                         Text(
-                            text = "${before.item.trim()} \u00B7 ${money(currencySymbol(before.currency), before.amount)}",
+                            // The item, then its amount a shade quieter, rather than a dot between them
+                            text = buildAnnotatedString {
+                                append(before.item.trim())
+                                withStyle(SpanStyle(color = colors.textSecondary, fontWeight = FontWeight.Normal)) {
+                                    append("  " + money(currencySymbol(before.currency), before.amount))
+                                }
+                            },
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
                             color = colors.textPrimary,
@@ -927,7 +936,7 @@ private fun money(symbol: String, amount: Double): String =
 private fun SharingChip(sharing: Sharing, currencySymbol: String, colors: SpendlyThemeColors, onClick: () -> Unit) {
     val share = sharing.myShare
     val (label, fill, ink) = when {
-        share != null -> Triple("Split \u00B7 my share ${money(currencySymbol, share)}", lerp(colors.container, colors.primary, 0.3f), colors.textPrimary)
+        share != null -> Triple("Split, my share ${money(currencySymbol, share)}", lerp(colors.container, colors.primary, 0.3f), colors.textPrimary)
         sharing.owed -> Triple("Owed back", colors.tertiary.copy(alpha = 0.22f), colors.tertiary)
         sharing.paidBack -> Triple("Paid back", colors.primary, colors.onPrimary)
         else -> Triple("Just me", colors.container, colors.textPrimary)
@@ -1155,7 +1164,7 @@ private fun WhoIsThisForSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(if (edited) "My share \u00B7 edited" else "My share", fontSize = 12.sp, color = colors.textSecondary)
+                        Text(if (edited) "My share (edited)" else "My share", fontSize = 12.sp, color = colors.textSecondary)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("${currencySymbol.trim()} ", fontFamily = SpaceGroteskFontFamily, fontSize = 18.sp, color = colors.textSecondary)
                             BasicTextField(

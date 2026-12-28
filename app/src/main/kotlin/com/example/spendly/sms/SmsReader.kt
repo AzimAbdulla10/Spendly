@@ -28,7 +28,7 @@ data class SmsScanResult(
                 "$importedCount added",
                 "$skippedDuplicates already saved",
                 if (failed > 0) "$failed couldn't be saved" else null
-            ).joinToString(" \u00B7 ")
+            ).joinToString(", ")
 }
 
 object SmsReader {

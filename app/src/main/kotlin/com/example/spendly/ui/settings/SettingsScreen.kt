@@ -250,7 +250,7 @@ fun SettingsScreen(
                                             color = colors.textPrimary
                                         )
                                         Text(
-                                            text = "Totals in $defaultCurrency" + if (currencyNote.isNotEmpty()) " \u00B7 $currencyNote" else "",
+                                            text = "Totals in $defaultCurrency" + if (currencyNote.isNotEmpty()) ", $currencyNote" else "",
                                             fontSize = 12.sp,
                                             color = colors.textSecondary,
                                             fontWeight = FontWeight.Medium
@@ -380,7 +380,7 @@ fun SettingsScreen(
                                 icon = Category.SUBSCRIPTIONS.getIcon(),
                                 title = "Subscriptions",
                                 subtitle = if (subscriptionCount == 0) "Track plans and get reminded before they renew"
-                                    else "$activeSubscriptions active \u00B7 $subscriptionsMonthly a month",
+                                    else "$activeSubscriptions active, $subscriptionsMonthly a month",
                                 onClick = onSubscriptionsClick
                             )
 
